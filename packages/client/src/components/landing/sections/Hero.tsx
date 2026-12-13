@@ -1,5 +1,6 @@
 import { MessageSquare, ShieldCheck } from "lucide-react";
 import { buttonVariants } from "@/components/ui";
+import { QUICK_QUESTIONS } from "@/lib/constants";
 import { NL } from "@/lib/locales/nl";
 import { Reveal } from "../Reveal";
 
@@ -55,7 +56,7 @@ export const Hero = ({ onAsk }: HeroProps) => (
               {NL.landing.heroTryLabel}
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {NL.landing.heroChips.map((chip) => (
+              {QUICK_QUESTIONS.map((chip) => (
                 <button
                   key={chip.label}
                   type="button"

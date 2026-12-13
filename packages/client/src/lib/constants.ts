@@ -1,3 +1,5 @@
+import { API_ROUTES, DEFAULT_MODEL, PROMPT_LIMITS, QUESTIONS } from "@shared";
+
 export const SITE = {
   name: "Stad Antwerpen",
   botName: "Stadsassistent",
@@ -128,27 +130,30 @@ export const CITY = {
 } as const;
 
 export const API = {
-  baseUrl: (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(/\/$/, ""),
-  healthEndpoint: "/health",
-  chatEndpoint: "/chat",
-  modelsEndpoint: "/models",
+  baseUrl: (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, ""),
+  healthEndpoint: API_ROUTES.health,
+  chatEndpoint: API_ROUTES.chat,
+  modelsEndpoint: API_ROUTES.models,
 } as const;
 
 export const CHAT = {
-  minLength: 5,
-  maxLength: 1000,
-  suggestedPrompts: [
-    "Hoe vraag ik een identiteitskaart aan?",
-    "Waar kan ik mijn adres wijzigen?",
-    "Waar is het dichtstbijzijnde stadsloket?",
-    "Hoe meld ik sluikstort in mijn straat?",
-  ],
-  models: [
-    { value: "gemma3:12b", label: "gemma3:12b" },
-    { value: "gemma3:4b", label: "gemma3:4b" },
-  ],
-  defaultModel: "gemma3:4b",
+  minLength: PROMPT_LIMITS.min,
+  maxLength: PROMPT_LIMITS.max,
+  suggestedPrompts: QUESTIONS.filter((question) => question.inChat).map(
+    (question) => question.text
+  ),
+  defaultModel: DEFAULT_MODEL,
 } as const;
+
+/** The three questions that also sit as a chip under the hero. */
+export const QUICK_QUESTIONS = QUESTIONS.flatMap((question) =>
+  question.quickLabel
+    ? [{ label: question.quickLabel, prompt: question.text }]
+    : []
+);
+
+/** Every question on the landing page, in reading order. */
+export const LANDING_QUESTIONS = QUESTIONS.map((question) => question.text);
 
 export const TIMING = {
   healthCheckTimeout: 5000,

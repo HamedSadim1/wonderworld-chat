@@ -1,4 +1,5 @@
 import { MessageSquare } from "lucide-react";
+import { LANDING_QUESTIONS } from "@/lib/constants";
 import { NL } from "@/lib/locales/nl";
 import { Section, SectionHead } from "../parts";
 
@@ -14,7 +15,7 @@ export const Questions = ({ onAsk }: QuestionsProps) => (
         intro={NL.landing.questionsIntro}
       />
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {NL.landing.questions.map((question) => (
+        {LANDING_QUESTIONS.map((question) => (
           <li key={question}>
             <button
               type="button"

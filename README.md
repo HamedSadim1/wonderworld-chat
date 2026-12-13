@@ -39,7 +39,8 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 ├── public/                # Root assets, including the README screenshot
 ├── packages/
 │   ├── client/            # Vite React front-end (UI, assets, styling)
-│   └── server/            # Bun Express backend + Ollama integration
+│   ├── server/            # Bun Express backend + Ollama integration
+│   └── shared/            # Values both packages import (limits, routes, questions)
 ├── .husky/                # Git hooks (prepare via `bun prepare`)
 └── .lintstagedrc          # Lint-staged config
 ```
@@ -70,8 +71,8 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 - **Styling**: `src/index.css` defines the tokens (red `#C41230`, deep red, paper, ink, orange signal, green status), the `.prose-guide` markdown styling and the thin scrollbar. One font family, no dark theme.
 - **Motion**: one ease-out curve, `cubic-bezier(0.23, 1, 0.32, 1)`, at 150ms for small surfaces such as the model menu. The landing fades each section in once (320ms) through `components/landing/Reveal.tsx`, and the hero staggers in five steps. Keyboard highlights and focus rings do not animate. Everything has a static fallback under `prefers-reduced-motion`. The audit is in `animation-plans/`.
 - **Config**:
-  - `vite.config.ts`: alias `@ → src`, Tailwind plugin, `/api` proxy to `http://localhost:3000`.
-  - `.env.example`: `VITE_API_BASE_URL` for builds with a separate API origin.
+  - `vite.config.ts`: aliases `@ → src` and `@shared → ../shared`, Tailwind plugin, `/api` proxy to `http://localhost:3000`.
+  - `.env.example`: `VITE_API_BASE_URL` holds the origin of a separate API, without `/api`.
 - **Scripts** (`package.json`)
   - `bun run dev`, `build`, `typecheck`, `lint`, `check`, `preview`.
 
@@ -135,7 +136,7 @@ All values are optional; `packages/server/config.ts` loads `.env`, validates the
 ### Client (`packages/client/.env`)
 
 ```dotenv
-VITE_API_BASE_URL="http://localhost:3000/api"
+VITE_API_BASE_URL="http://localhost:3000"
 ```
 
 Optional. It defaults to `/api`, so the Vite proxy handles dev requests. Set an absolute URL when you deploy the client separately from the API.
@@ -162,7 +163,8 @@ cd packages/client && bun run dev
 - **React audit**: `plans/` holds the audit and four plans, all done. `plans/README.md` lists every finding, the ones that were rejected with a reason, and what was verified.
 - **Scanner**: `npx react-doctor@latest` could not analyze this checkout. It reports `analyzedFileCount: 0` because `oxlint` misses its native binding in the npx cache. Do not read its score as a result. Run it again on a machine where `oxlint` loads.
 - **What the client now does**: one memoized row per message (a streamed answer no longer re-parses the whole conversation), one `Intl` formatter, a real listbox for the model picker, a label on the question box, and a retry that keeps a single question in the transcript.
-- **Known open items**: the chat request has no client-side timeout, focus stays at the top after opening the chat, the health check keeps running while the chat is hidden, `ChatFormData.model` is unused, and the counter data exists in both the client and the server file. The plans and the table in `plans/README.md` describe each one.
+- **Single source of truth**: `packages/shared/index.ts` holds the prompt limits, the default model, the API routes and the question list. The client and the server both import it, so a value cannot drift.
+- **Known open items**: the chat request has no client-side timeout, the health check keeps running while the chat is hidden, `ChatFormData.model` is unused, and the counter data exists in both the client and the server file. The plans and the table in `plans/README.md` describe each one.
 
 ## Production notes
 
@@ -186,7 +188,7 @@ All packages were updated in December 2026.
 - **No response from chat**: check the server logs and make sure Ollama is reachable.
 - **Ollama failures**: confirm the model exists (`ollama list`) and matches `OLLAMA_MODEL`. `GET /api/models` shows what the server sees.
 - **Slow first answer**: Ollama loads the model on the first request. The server keeps it loaded for 30 minutes.
-- **Proxy issues**: set `VITE_API_BASE_URL` to the full server URL or configure your proxy.
+- **Proxy issues**: set `VITE_API_BASE_URL` to the server origin, without `/api`, or configure your proxy.
 
 ---
 

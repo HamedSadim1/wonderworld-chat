@@ -1,4 +1,5 @@
 import express, { type Request, type Response } from "express";
+import { API_ROUTES } from "@shared";
 import { chatController } from "./controllers/chat.controller";
 import { logger } from "./lib/logger";
 import { config } from "./config";
@@ -16,7 +17,7 @@ router.get("/api/hello", (req: Request, res: Response) => {
   res.json({ message: "Hello from the API" });
 });
 
-router.get("/api/health", async (req: Request, res: Response) => {
+router.get(API_ROUTES.health, async (req: Request, res: Response) => {
   try {
     const response = await fetch(`${OLLAMA_BASE_URL}/api/tags`, {
       signal: AbortSignal.timeout(2000),
@@ -33,7 +34,7 @@ router.get("/api/health", async (req: Request, res: Response) => {
   }
 });
 
-router.get("/api/models", async (req: Request, res: Response) => {
+router.get(API_ROUTES.models, async (req: Request, res: Response) => {
   try {
     const models = await listModels();
     res.json({ models });
@@ -43,6 +44,6 @@ router.get("/api/models", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/api/chat", chatController.sendMessage);
+router.post(API_ROUTES.chat, chatController.sendMessage);
 
 export default router;

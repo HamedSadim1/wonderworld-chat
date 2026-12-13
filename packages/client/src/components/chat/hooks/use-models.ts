@@ -9,7 +9,7 @@ type ModelOption = { value: string; label: string };
  * stays in place when the endpoint is unreachable.
  */
 export const useModels = () => {
-  const [models, setModels] = useState<readonly ModelOption[]>(CHAT.models);
+  const [models, setModels] = useState<readonly ModelOption[]>([]);
   const [selectedModel, setSelectedModel] = useState<string>(CHAT.defaultModel);
 
   useEffect(() => {
@@ -40,7 +40,7 @@ export const useModels = () => {
             : installed[0].value
         );
       } catch {
-        // Keep the fallback list when the model endpoint is unreachable.
+        // Keep the list empty; the picker stays disabled until Ollama answers.
       }
     };
 

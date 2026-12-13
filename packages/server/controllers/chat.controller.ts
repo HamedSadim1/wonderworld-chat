@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import z from "zod";
+import { PROMPT_LIMITS } from "@shared";
 import { chatService } from "../services/chat.service";
 import { logger } from "../lib/logger";
 import { sendEvent } from "../lib/sse";
@@ -8,8 +9,11 @@ const chatSchema = z.object({
   prompt: z
     .string()
     .trim()
-    .min(1, "Prompt is required")
-    .max(1000, "Prompt is too long (max 1000 characters)"),
+    .min(PROMPT_LIMITS.min, "Prompt is too short")
+    .max(
+      PROMPT_LIMITS.max,
+      `Prompt is too long (max ${PROMPT_LIMITS.max} characters)`
+    ),
   conversationId: z.string().uuid(),
   model: z.string().min(1).optional(),
 });

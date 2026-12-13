@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import z from "zod";
+import { DEFAULT_MODEL } from "@shared";
 
 // Load .env before the schema reads process.env.
 dotenv.config();
@@ -23,7 +24,7 @@ const configSchema = z.object({
       .url()
       .default("http://localhost:11434")
       .transform(normalizeBaseUrl),
-    model: z.string().default("tinyllama"),
+    model: z.string().default(DEFAULT_MODEL),
     temperature: preprocessNumber(z.number().default(0.1)),
     maxTokens: preprocessNumber(z.number().int().positive().default(900)),
     timeoutMs: preprocessNumber(z.number().int().positive().default(300000)),

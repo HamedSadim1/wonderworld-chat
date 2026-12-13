@@ -1,10 +1,13 @@
+/** One wording for the demo warning, used in the footer and the sources. */
+const DEMO_NOTICE =
+  "Dit is een demo-assistent en geen officieel kanaal van stad Antwerpen.";
+
 export const NL = {
   app: {
     tagline: "Stadsdiensten en loketten",
     phoneLabel: "Bel de stad",
     siteLabel: "antwerpen.be",
-    demoNote:
-      "Dit is een demo-assistent en geen officieel kanaal van stad Antwerpen.",
+    demoNote: DEMO_NOTICE,
     madeBy: "Gemaakt door",
     portfolioLabel: "Portfolio",
     githubLabel: "GitHub",
@@ -24,17 +27,6 @@ export const NL = {
     heroNote:
       "Geen account en geen tracking. Het taalmodel draait lokaal en leest alleen de stadsgegevens.",
     heroTryLabel: "Probeer meteen",
-    heroChips: [
-      {
-        label: "eID aanvragen",
-        prompt: "Hoe vraag ik een identiteitskaart aan?",
-      },
-      { label: "Kids-ID prijs", prompt: "Wat kost een Kids-ID?" },
-      {
-        label: "Sluikstort melden",
-        prompt: "Hoe meld ik sluikstort in mijn straat?",
-      },
-    ],
     heroImageAlt:
       "Schermafbeelding van de stadsassistent met een antwoord over de identiteitskaart.",
     heroImageCaption:
@@ -57,14 +49,7 @@ export const NL = {
     questionsTitle: "Dit kan je vragen",
     questionsIntro:
       "Kies een vraag. De assistent opent en zoekt het antwoord op.",
-    questions: [
-      "Hoe vraag ik een identiteitskaart aan?",
-      "Wat kost een Kids-ID?",
-      "Waar is het stadsloket in Borgerhout?",
-      "Is het loket in Linkeroever morgen open?",
-      "Hoe meld ik sluikstort in mijn straat?",
-      "Waar kan ik mijn adres wijzigen?",
-    ],
+
     countersTitle: "Elf loketten",
     countersIntro:
       "Je mag in elk loket terecht voor bijna elke aanvraag, ook als je in een ander district woont. Elk loket werkt enkel op afspraak.",
@@ -126,7 +111,7 @@ export const NL = {
       "Alle gegevens komen van antwerpen.be, gelezen in december 2026.",
       "Openingsuren veranderen. Controleer ze op antwerpen.be/loketten of bel 03 22 11 333.",
       "Van Berchem en Borsbeek publiceert de stad geen uren. De assistent zegt dan dat hij ze niet heeft.",
-      "Dit is een demo en geen officieel kanaal van stad Antwerpen.",
+      DEMO_NOTICE,
     ],
     contactTitle: "Contact",
     meldingenLabel: "Een melding maken",

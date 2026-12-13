@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import express from "express";
+import { API_ROUTES } from "@shared";
 import router from "./routes";
 import { chatRateLimiter } from "./middleware/rateLimiter";
 import { correlationIdMiddleware } from "./middleware/correlationId";
@@ -12,7 +13,7 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "10kb" }));
 app.use(correlationIdMiddleware);
-app.use("/api/chat", chatRateLimiter);
+app.use(API_ROUTES.chat, chatRateLimiter);
 
 app.use((req, res, next) => {
   const start = Date.now();

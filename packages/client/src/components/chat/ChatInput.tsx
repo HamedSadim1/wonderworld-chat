@@ -131,7 +131,7 @@ const ChatInput = ({
               onModelChange?.(model);
               setValue("model", model);
             }}
-            disabled={disabled || isLoading}
+            disabled={disabled || isLoading || models.length === 0}
           />
           {formState.errors.prompt ? (
             <span className="font-sans text-[11px] leading-tight text-red-deep">
