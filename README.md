@@ -14,7 +14,8 @@ WonderWorld Chat is an AI-powered assistant for WonderWorld Park visitors. It pa
 6. [Environment variables](#environment-variables)
 7. [Development workflow](#development-workflow)
 8. [Production notes](#production-notes)
-9. [Troubleshooting](#troubleshooting)
+9. [Dependency maintenance](#dependency-maintenance)
+10. [Troubleshooting](#troubleshooting)
 
 ## Project overview
 
@@ -41,6 +42,7 @@ WonderWorld Chat is an AI-powered assistant for WonderWorld Park visitors. It pa
 - **Scripts** (`package.json`)
   - `bun run dev`: runs `index.ts`, which uses `concurrently` to start client + server dev servers.
   - `bun run format`: formats the repo with Prettier.
+  - `bun run typecheck`: type-checks the client (`tsc -b`) and the server (`tsc --noEmit`).
   - `bun run prepare`: installs Husky hooks.
 - **Shared config**: `.prettierrc`, `.lintstagedrc`, TypeScript config, and Bun lockfile.
 
@@ -62,6 +64,9 @@ WonderWorld Chat is an AI-powered assistant for WonderWorld Park visitors. It pa
 - **Scripts** (`package.json`)
   - `bun run dev`: Vite dev server (default port 5173).
   - `bun run build`: production build (outputs to `dist/`).
+  - `bun run typecheck`: type-checks the app (`tsc -b`).
+  - `bun run lint`: runs ESLint.
+  - `bun run check`: runs `typecheck` and `lint` together.
   - `bun run preview`: preview the built app.
 
 ## Server app (`packages/server`)
@@ -80,7 +85,7 @@ WonderWorld Chat is an AI-powered assistant for WonderWorld Park visitors. It pa
 - **Scripts** (`package.json`)
   - `bun run dev`: watch mode (`bun --watch run index.ts`).
   - `bun run start`: runs the server once (`bun run index.ts`).
-- **Dependencies**: Express, Zod, dotenv. OpenAI SDK removed; Ollama used directly.
+- **Dependencies**: Express 5, Zod 4, dotenv 18, `express-rate-limit`, `lru-cache`, `pino` + `pino-pretty` for logging. OpenAI SDK removed; Ollama used directly.
 
 ## Environment variables
 
@@ -88,13 +93,28 @@ WonderWorld Chat is an AI-powered assistant for WonderWorld Park visitors. It pa
 
 ```dotenv
 PORT="3000"
+NODE_ENV="development"
+
 OLLAMA_BASE_URL="http://127.0.0.1:11434"
 OLLAMA_MODEL="llama3.1"
 OLLAMA_TEMPERATURE="0.2"
 OLLAMA_MAX_TOKENS="256"
+OLLAMA_TIMEOUT_MS="120000"
+
+MAX_HISTORY_MESSAGES="10"
+MAX_STORED_MESSAGES="50"
+MAX_CONVERSATIONS="1000"
+CACHE_TTL_MS="3600000"
+MAX_CACHE_ENTRIES="1000"
+
+RATE_LIMIT_WINDOW_MS="60000"
+RATE_LIMIT_MAX="20"
+
+LOG_LEVEL="info"
+LOG_PRETTY="false"
 ```
 
-These control the Bun server port and Ollama connection. Adjust for your deployed environment.
+All values are optional; `packages/server/config.ts` validates them with Zod and applies the defaults shown above. The default model is `tinyllama`, so set `OLLAMA_MODEL` when you use a different model. Set `LOG_PRETTY="true"` for readable logs in development.
 
 ### Client (`packages/client/.env`)
 
@@ -107,7 +127,7 @@ Optional—defaults to `/api` so the Vite proxy handles dev requests. Set an abs
 ## Development workflow
 
 1. Install deps: `bun install` (root).
-2. Ensure Ollama daemon is running: `ollama serve` and `ollama pull llama3.1` (or another model you reference in `.env`).
+2. Ensure Ollama daemon is running: `ollama serve` and `ollama pull llama3.1` (or another model, set with `OLLAMA_MODEL` in `.env`).
 3. Start both apps: `bun run dev` (runs `index.ts` → `concurrently`).
    - Server listens on `http://localhost:3000` and exposes `/api/chat`.
    - Client runs on `http://localhost:5173` and proxies `/api` calls to the server.
@@ -126,6 +146,16 @@ cd packages/client && bun run dev
 2. Serve the static files (via CDN, reverse proxy, or from the server).
 3. Deploy the Bun server (or transpile to Node) with `.env` pointing to a reachable Ollama endpoint.
 4. Consider persisting conversations in a real datastore (Redis/Postgres) instead of in-memory maps for multi-instance deployments.
+
+## Dependency maintenance
+
+All packages were updated in December 2026.
+
+- `bun update`: updates every package, including sub-dependencies, to the newest version inside the ranges in `package.json`.
+- `bun audit`: checks the lockfile for known vulnerabilities. The current lockfile reports no vulnerabilities.
+- `bunx npm-check-updates -u --workspaces`: raises the ranges in the `package.json` files to the latest published versions.
+- **TypeScript** stays on 5.9.3 and **ESLint** on 9.39.5. TypeScript 7 is a major rewrite, and ESLint 10 does not work with `eslint-plugin-react` 7 yet (`react/display-name` crashes).
+- Do not run `bun audit fix --latest` without checking: it crosses major versions.
 
 ## Troubleshooting
 
