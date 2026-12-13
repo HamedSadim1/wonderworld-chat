@@ -159,7 +159,7 @@ export const ModelSelector = ({
           id={listboxId}
           role="listbox"
           aria-label={NL.chat.modelListLabel}
-          className="absolute bottom-full left-0 z-50 mb-2 min-w-40 rounded-control border border-hairline bg-sheet p-1 shadow-[0_12px_24px_rgba(22,22,22,0.12)]"
+          className="absolute bottom-full left-0 z-50 mb-2 min-w-40 origin-bottom-left animate-popup-in rounded-control border border-hairline bg-sheet p-1 shadow-[0_12px_24px_rgba(22,22,22,0.12)]"
         >
           {models.map((model, index) => (
             <div
@@ -174,7 +174,7 @@ export const ModelSelector = ({
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => handleSelect(model.value)}
               onKeyDown={handleListKeyDown}
-              className={`flex cursor-pointer items-center justify-between gap-3 rounded-[3px] px-2 py-1.5 text-left font-sans text-[0.8125rem] transition-colors ${
+              className={`flex cursor-pointer items-center justify-between gap-3 rounded-[3px] px-2 py-1.5 text-left font-sans text-[0.8125rem] ${
                 index === activeIndex
                   ? "bg-sunk text-ink"
                   : "text-ink-soft hover:bg-sunk hover:text-ink"

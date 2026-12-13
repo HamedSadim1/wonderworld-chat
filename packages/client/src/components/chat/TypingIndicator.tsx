@@ -24,10 +24,7 @@ type MarkProps = {
 
 const Mark = ({ delay }: MarkProps) => (
   <span
-    className="size-1.5 rounded-[1px] bg-red"
-    style={{
-      animation: "mark-pulse 1.2s ease-in-out infinite",
-      animationDelay: delay,
-    }}
+    className="typing-mark size-1.5 rounded-[1px] bg-red"
+    style={{ animationDelay: delay }}
   />
 );
