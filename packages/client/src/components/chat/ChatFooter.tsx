@@ -1,6 +1,4 @@
-import { Sparkles, Zap } from "lucide-react";
 import ChatInput from "./ChatInput";
-import { SITE } from "@/lib/constants";
 import { NL } from "@/lib/locales/nl";
 import type { ChatFormData } from "@/types/chat";
 
@@ -8,6 +6,7 @@ type ChatFooterProps = {
   onSubmit: (data: ChatFormData) => Promise<void>;
   isLoading: boolean;
   disabled?: boolean;
+  models: readonly { value: string; label: string }[];
   selectedModel?: string;
   onModelChange?: (model: string) => void;
 };
@@ -16,23 +15,22 @@ export const ChatFooter = ({
   onSubmit,
   isLoading,
   disabled,
+  models,
   selectedModel,
   onModelChange,
 }: ChatFooterProps) => {
   return (
-    <div className="pt-1">
+    <div className="border-t border-hairline px-4 py-3 sm:px-5">
       <ChatInput
         onSubmit={onSubmit}
         isLoading={isLoading}
         disabled={disabled}
+        models={models}
         selectedModel={selectedModel}
         onModelChange={onModelChange}
       />
-      <p className="mt-2 flex items-center gap-2 text-xs text-text-muted">
-        <Sparkles className="size-3.5 text-brand-primary" />
-        {SITE.botName} {NL.chat.footerNote}
-        <Zap className="ml-auto size-3.5 text-warning" />
-        <span className="text-text-dimmed">{NL.chat.footerTagline}</span>
+      <p className="mt-2 font-sans text-[11px] leading-relaxed text-ink-muted">
+        {NL.chat.footerNote}
       </p>
     </div>
   );

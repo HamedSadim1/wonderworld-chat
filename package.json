@@ -1,5 +1,5 @@
 {
-  "name": "wonderworld-chat",
+  "name": "stad-antwerpen-chat",
   "module": "index.ts",
   "type": "module",
   "private": true,

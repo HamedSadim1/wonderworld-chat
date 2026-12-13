@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import { LRUCache } from "lru-cache";
@@ -9,8 +10,14 @@ import {
 import template from "../prompts/chatbox.txt";
 import { logger } from "../lib/logger";
 import { config } from "../config";
+import { resolveModel } from "./ollama.service";
 
-let instructionsPromise: Promise<string> | null = null;
+type InstructionsCache = {
+  text: string;
+  mtimeMs: number;
+};
+
+let instructionsCache: InstructionsCache | null = null;
 
 interface OllamaResponse {
   message?: {
@@ -27,22 +34,41 @@ const responseCache = new LRUCache<string, string>({
   updateAgeOnGet: true,
 });
 
-const buildInstructions = async (): Promise<string> => {
-  const parkInfo = await fs.readFile(
-    path.join(__dirname, "..", "prompts", "WonderWord.md"),
-    "utf-8"
-  );
-  return template.replace("{{parkInfo}}", parkInfo);
-};
+const dataFilePath = path.join(__dirname, "..", "prompts", "StadAntwerpen.md");
 
-const getInstructions = (): Promise<string> => {
-  if (!instructionsPromise) {
-    instructionsPromise = buildInstructions();
+const getInstructions = async (): Promise<string> => {
+  const stats = await fs.stat(dataFilePath);
+
+  if (instructionsCache && instructionsCache.mtimeMs === stats.mtimeMs) {
+    return instructionsCache.text;
   }
-  return instructionsPromise;
+
+  const cityInfo = await fs.readFile(dataFilePath, "utf-8");
+  const text = template.replace("{{cityInfo}}", cityInfo);
+  instructionsCache = { text, mtimeMs: stats.mtimeMs };
+  logger.info("Loaded the city data file");
+  return text;
 };
 
-const getCacheKey = (prompt: string) => prompt.trim().toLowerCase();
+const formatDay = (offsetDays: number) =>
+  new Intl.DateTimeFormat("nl-BE", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Brussels",
+  }).format(new Date(Date.now() + offsetDays * 86_400_000));
+
+const getDateNote = () =>
+  `Vandaag is het ${formatDay(0)}. Morgen is het ${formatDay(1)}.`;
+
+const getCacheKey = (prompt: string, instructions: string) => {
+  const version = createHash("sha1")
+    .update(instructions)
+    .digest("hex")
+    .slice(0, 12);
+  return `${version}:${prompt.trim().toLowerCase()}`;
+};
 
 const sendSSE = (res: Response, data: unknown) => {
   res.write(`data: ${JSON.stringify(data)}\n\n`);
@@ -71,7 +97,7 @@ export const chatService = {
 
     const history = conversation.slice(-config.chat.maxHistoryMessages);
 
-    const cached = responseCache.get(getCacheKey(prompt));
+    const cached = responseCache.get(getCacheKey(prompt, instructions));
     if (cached && history.length === 0) {
       logger.info({ prompt, conversationId }, "Cache hit for prompt");
       sendSSE(res, { chunk: cached });
@@ -80,15 +106,26 @@ export const chatService = {
       return;
     }
 
-    const payload = buildPayload(instructions, history, prompt);
+    const payload = buildPayload(
+      `${instructions}\n\n${getDateNote()}`,
+      history,
+      prompt
+    );
+    const modelName = await resolveModel(model);
 
     const ollamaBody = {
-      model: model ?? config.ollama.model,
+      model: modelName,
       messages: payload,
       stream: false,
+      // Keep the model in memory between questions; loading a large model
+      // takes minutes on a laptop.
+      keep_alive: "30m",
       options: {
         temperature: config.ollama.temperature,
         num_predict: config.ollama.maxTokens,
+        // The city data file is large; 4096 tokens leaves too little room
+        // for a full answer and cuts lists off.
+        num_ctx: 8192,
       },
     };
 
@@ -108,7 +145,7 @@ export const chatService = {
         (error instanceof DOMException && error.name === "TimeoutError") ||
         (error instanceof Error && error.name === "TimeoutError");
       const message = isTimeout
-        ? `Ollama timed out after ${config.ollama.timeoutMs}ms at ${config.ollama.baseUrl}. Make sure Ollama is running and the model "${config.ollama.model}" is available.`
+        ? `Ollama timed out after ${config.ollama.timeoutMs}ms at ${config.ollama.baseUrl}. Make sure Ollama is running and the model "${modelName}" is available.`
         : `Failed to connect to Ollama at ${config.ollama.baseUrl}. Make sure Ollama is running.`;
       logger.error({ error, baseUrl: config.ollama.baseUrl }, message);
       throw new Error(message);
@@ -150,7 +187,7 @@ export const chatService = {
     ]);
 
     if (fullResponse.trim() && history.length === 0) {
-      responseCache.set(getCacheKey(prompt), fullResponse.trim());
+      responseCache.set(getCacheKey(prompt, instructions), fullResponse.trim());
       logger.info({ prompt, conversationId }, "Cached response for prompt");
     }
 

@@ -37,6 +37,9 @@ const ChatBot = () => {
   const [connectionStatus, setConnectionStatus] =
     useState<ConnectionStatus>("checking");
   const [selectedModel, setSelectedModel] = useState<string>(CHAT.defaultModel);
+  const [models, setModels] = useState<
+    readonly { value: string; label: string }[]
+  >(CHAT.models);
 
   const conversationId = useRef(crypto.randomUUID()).current;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -84,6 +87,44 @@ const ChatBot = () => {
     return () => {
       cancelled = true;
       clearTimeout(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadModels = async () => {
+      try {
+        const { data } = await apiClient.get<{ models: string[] }>(
+          API.modelsEndpoint,
+          { timeout: TIMING.healthCheckTimeout }
+        );
+        if (
+          cancelled ||
+          !Array.isArray(data.models) ||
+          data.models.length === 0
+        ) {
+          return;
+        }
+
+        const installed = data.models.map((name) => ({
+          value: name,
+          label: name,
+        }));
+        setModels(installed);
+        setSelectedModel((current) =>
+          installed.some((model) => model.value === current)
+            ? current
+            : installed[0].value
+        );
+      } catch {
+        // Keep the fallback list when the model endpoint is unreachable.
+      }
+    };
+
+    void loadModels();
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -266,39 +307,61 @@ const ChatBot = () => {
     void onSubmit({ prompt, model: selectedModel });
   };
 
-  const showSuggestedPrompts =
-    messages.length === 0 && !isAssistantTyping && !error;
+  const isEmpty = messages.length === 0 && !isAssistantTyping;
 
   return (
-    <div className="flex min-h-150 flex-col gap-6 text-text-primary">
+    <div className="flex h-[calc(100dvh-12rem)] min-h-[26rem] flex-col overflow-hidden rounded-panel border border-hairline bg-sheet lg:h-[calc(100dvh-14.5rem)]">
       <ChatHeader status={connectionStatus} />
 
-      <section className="glass-panel flex flex-1 flex-col gap-4 rounded-4xl border border-glass-border p-4 sm:p-6">
-        <div
-          ref={scrollContainerRef}
-          className="frosted-scrollbar flex flex-1 flex-col gap-4 overflow-y-auto pr-2"
-        >
+      <div
+        ref={scrollContainerRef}
+        className="guide-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6"
+      >
+        {isEmpty ? (
+          <div className="flex min-h-full flex-col justify-center">
+            <div className="max-w-[52ch]">
+              <p className="font-sans text-[1.375rem] font-semibold leading-snug tracking-tight text-ink sm:text-2xl">
+                {NL.chat.introTitle}
+              </p>
+              <p className="mt-2 font-sans text-sm leading-relaxed text-ink-muted">
+                {NL.chat.introBody}
+              </p>
+            </div>
+
+            {!error && (
+              <SuggestedPrompts
+                prompts={CHAT.suggestedPrompts}
+                onSelect={handleSuggestedPrompt}
+              />
+            )}
+          </div>
+        ) : (
           <ChatMessages messages={messages} />
+        )}
 
-          {isAssistantTyping && <TypingIndicator />}
-          {error && <ErrorBanner error={error} onRetry={handleRetry} />}
+        {isAssistantTyping && (
+          <div className="mt-6">
+            <TypingIndicator />
+          </div>
+        )}
 
-          {showSuggestedPrompts && (
-            <SuggestedPrompts
-              prompts={CHAT.suggestedPrompts}
-              onSelect={handleSuggestedPrompt}
-            />
-          )}
-          <div className="h-px w-full shrink-0" />
-        </div>
-        <ChatFooter
-          onSubmit={onSubmit}
-          isLoading={isAssistantTyping}
-          disabled={connectionStatus === "ollama-offline"}
-          selectedModel={selectedModel}
-          onModelChange={setSelectedModel}
-        />
-      </section>
+        {error && (
+          <div className="mt-6">
+            <ErrorBanner error={error} onRetry={handleRetry} />
+          </div>
+        )}
+
+        <div className="h-px w-full" />
+      </div>
+
+      <ChatFooter
+        onSubmit={onSubmit}
+        isLoading={isAssistantTyping}
+        disabled={connectionStatus === "ollama-offline"}
+        models={models}
+        selectedModel={selectedModel}
+        onModelChange={setSelectedModel}
+      />
     </div>
   );
 };

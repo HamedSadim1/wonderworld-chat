@@ -1,5 +1,3 @@
-import { BotAvatar } from "@/components/ui";
-import { SITE } from "@/lib/constants";
 import { NL } from "@/lib/locales/nl";
 import type { ConnectionStatus } from "@/types/chat";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
@@ -10,24 +8,16 @@ type ChatHeaderProps = {
 
 export const ChatHeader = ({ status }: ChatHeaderProps) => {
   return (
-    <header className="glass-panel glass-blur rounded-4xl border border-glass-border px-5 py-6 sm:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-2">
-          <p className="text-xs uppercase tracking-[0.4em] text-text-muted">
-            {SITE.name}
-          </p>
-          <div className="flex items-center gap-3">
-            <BotAvatar size="md" />
-            <div>
-              <h1 className="text-2xl font-semibold leading-tight text-glow">
-                {NL.chat.title}
-              </h1>
-              <p className="text-sm text-text-muted">{NL.chat.subtitle}</p>
-            </div>
-          </div>
-        </div>
+    <header className="border-b border-hairline px-4 py-3.5 sm:px-5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-sans text-[0.9375rem] font-semibold leading-tight text-ink sm:text-base">
+          {NL.chat.title}
+        </h1>
         <ConnectionStatusBadge status={status} />
       </div>
+      <p className="mt-1.5 max-w-[62ch] font-sans text-[0.8125rem] leading-relaxed text-ink-muted">
+        {NL.chat.subtitle}
+      </p>
     </header>
   );
 };

@@ -11,6 +11,7 @@ type Props = {
   onSubmit: (data: ChatFormData) => Promise<void>;
   isLoading?: boolean;
   disabled?: boolean;
+  models: readonly { value: string; label: string }[];
   selectedModel?: string;
   onModelChange?: (model: string) => void;
 };
@@ -19,6 +20,7 @@ const ChatInput = ({
   onSubmit,
   isLoading = false,
   disabled = false,
+  models,
   selectedModel = CHAT.defaultModel,
   onModelChange,
 }: Props) => {
@@ -38,6 +40,8 @@ const ChatInput = ({
 
   const promptValue = useWatch({ control, name: "prompt", defaultValue: "" });
   const characterCount = promptValue.length;
+  const nearLimit =
+    characterCount >= CHAT.maxLength * TIMING.characterWarningThreshold;
 
   const { ref, ...rest } = register("prompt", {
     required: NL.validation.required,
@@ -74,7 +78,11 @@ const ChatInput = ({
   }, [promptValue]);
 
   useEffect(() => {
-    textareaRef.current?.focus();
+    // Only pull focus on devices with a pointer, so phones do not open the
+    // keyboard on load.
+    if (window.matchMedia("(pointer: fine)").matches) {
+      textareaRef.current?.focus();
+    }
   }, []);
 
   const isValid =
@@ -85,7 +93,7 @@ const ChatInput = ({
   return (
     <form
       onSubmit={handleFormSubmit}
-      className="group relative flex flex-col gap-2 rounded-28 border border-glass-border bg-glass-bg px-4 py-3 shadow-lg transition focus-within:border-focus focus-within:bg-glass-bg-active focus-within:shadow-[0_0_40px_var(--shadow-brand)]"
+      className="rounded-control border border-hairline bg-paper px-3 pb-2 pt-2.5 transition focus-within:border-red focus-within:ring-1 focus-within:ring-red/20"
       aria-label={NL.chat.inputAriaLabel}
     >
       <textarea
@@ -96,7 +104,7 @@ const ChatInput = ({
           ref(element);
           textareaRef.current = element;
         }}
-        className="w-full resize-none border-0 bg-transparent text-base leading-relaxed text-text-primary placeholder-text-muted focus:outline-none focus:ring-0 disabled:opacity-60"
+        className="block max-h-40 w-full resize-none border-0 bg-transparent font-sans text-base leading-relaxed text-ink placeholder:text-ink-muted focus-visible:outline-none disabled:opacity-60 sm:text-[0.9375rem]"
         placeholder={NL.chat.placeholder}
         maxLength={CHAT.maxLength}
         minLength={CHAT.minLength}
@@ -110,28 +118,25 @@ const ChatInput = ({
         onKeyDown={handleKeyDown}
       />
 
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-h-5 items-center gap-2">
+      <div className="mt-1.5 flex items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <ModelSelector
-            models={CHAT.models}
+            models={models}
             selected={selectedModel}
             onSelect={(model) => {
               onModelChange?.(model);
               setValue("model", model);
             }}
-            disabled={disabled}
+            disabled={disabled || isLoading}
           />
           {formState.errors.prompt ? (
-            <span className="text-xs text-error">
+            <span className="font-sans text-[11px] leading-tight text-red-deep">
               {formState.errors.prompt.message}
             </span>
           ) : (
             <span
-              className={`text-xs transition-colors ${
-                characterCount >=
-                CHAT.maxLength * TIMING.characterWarningThreshold
-                  ? "text-warning"
-                  : "text-text-muted"
+              className={`font-sans text-[11px] tabular-nums transition-colors ${
+                nearLimit ? "text-red-deep" : "text-ink-muted"
               }`}
             >
               {characterCount}/{CHAT.maxLength}
@@ -141,14 +146,15 @@ const ChatInput = ({
 
         <Button
           type="submit"
+          size="icon"
           disabled={!isValid || disabled}
           aria-label={NL.chat.sendAriaLabel}
-          className="h-10 w-10 rounded-full bg-brand-primary text-button-text shadow-[0_10px_30px_var(--shadow-brand)] transition-all hover:scale-105 hover:shadow-[0_10px_40px_var(--shadow-brand)] disabled:opacity-40 disabled:hover:scale-100"
+          className="rounded-control"
         >
           {isLoading ? (
-            <Loader2 className="size-5 animate-spin" />
+            <Loader2 className="size-4 animate-spin" />
           ) : (
-            <ArrowUp className="size-5" />
+            <ArrowUp className="size-4" />
           )}
         </Button>
       </div>

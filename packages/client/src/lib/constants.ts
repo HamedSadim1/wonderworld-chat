@@ -1,37 +1,128 @@
 export const SITE = {
-  name: "WonderWorld Chat",
-  botName: "WonderWord",
+  name: "Stad Antwerpen",
+  botName: "Stadsassistent",
   author: "Hamed Sadim",
   portfolioUrl: "https://hamedsadim-portfolio.vercel.app",
   githubUrl: "https://github.com/HamedSadim1",
 } as const;
 
-export const NAV_LINKS = [
-  { label: "Chat", href: "#" },
-  { label: "Features", href: "#" },
-  { label: "Contact", href: "#" },
-] as const;
+export const CITY = {
+  website: "https://www.antwerpen.be",
+  phone: "03 22 11 333",
+  phoneHref: "tel:+3232211333",
+  phoneHours: "ma–vr 9 tot 17",
+  email: "info@antwerpen.be",
+  lokettenUrl: "https://www.antwerpen.be/loketten",
+  loketten: [
+    {
+      name: "Antwerpen-Harmonie",
+      address: "Harmoniepark 1, 2018 Antwerpen",
+      hours: "ma 9–15 · di 12–20 · wo 8–17 · do 12–20 · vr 8–14 · za 8–12",
+    },
+    {
+      name: "Deurne",
+      address: "Maurice Dequeeckerplein 1, 2100 Deurne",
+      hours: "ma 9–15 · di 12–20 · wo 8–17 · do 12–20 · vr 8–14 · za 8–12",
+    },
+    {
+      name: "Merksem",
+      address: "Burgemeester Jozef Nolfplein 1, 2170 Merksem",
+      hours: "ma 9–15 · di 12–20 · wo 8–17 · do 12–20 · vr 8–14 · za 8–12",
+    },
+    {
+      name: "Wilrijk",
+      address: "Bist 1, 2610 Wilrijk",
+      hours: "ma 9–15 · di 12–20 · wo 8–17 · do 12–20 · vr 8–14 · za 8–12",
+    },
+    {
+      name: "Antwerpen-Linkeroever",
+      address: "Halewijnlaan 86A, 2050 Antwerpen",
+      hours: "ma 8–16 · do 12–20 · andere dagen gesloten",
+    },
+    {
+      name: "Berchem",
+      address: "Grotesteenweg 150, 2600 Berchem",
+      hours: "uren: zie antwerpen.be",
+    },
+    {
+      name: "Berendrecht-Zandvliet-Lillo",
+      address: "Antwerpsebaan 140-142, 2040 Bezali",
+      hours: "di 8–16 · do 12–20 · andere dagen gesloten",
+    },
+    {
+      name: "Borgerhout",
+      address: "Moorkensplein 1, 2140 Borgerhout",
+      hours: "wo 8–16 · do 12–20 · andere dagen gesloten",
+    },
+    {
+      name: "Borsbeek",
+      address: "de Robianostraat 64, 2150 Borsbeek",
+      hours: "uren: zie antwerpen.be",
+    },
+    {
+      name: "Ekeren",
+      address: "Veltwijcklaan 31, 2180 Ekeren",
+      hours: "ma 8–16 · di 12–20 · wo 8–16 · andere dagen gesloten",
+    },
+    {
+      name: "Hoboken",
+      address: "Marneflaan 9, 2660 Hoboken",
+      hours: "ma 8–16 · wo 8–16 · do 12–20 · andere dagen gesloten",
+    },
+  ],
+  districts: [
+    { name: "Antwerpen", postal: "2000–2050" },
+    { name: "Berchem", postal: "2600" },
+    { name: "Berendrecht-Zandvliet-Lillo", postal: "2040" },
+    { name: "Borgerhout", postal: "2140" },
+    { name: "Borsbeek", postal: "2150" },
+    { name: "Deurne", postal: "2100" },
+    { name: "Ekeren", postal: "2180" },
+    { name: "Hoboken", postal: "2660" },
+    { name: "Merksem", postal: "2170" },
+    { name: "Wilrijk", postal: "2610" },
+  ],
+  links: [
+    {
+      label: "Identiteitskaart",
+      href: "https://www.antwerpen.be/product/identiteitskaart-aanvragen-en-afhalen",
+    },
+    {
+      label: "Adres wijzigen",
+      href: "https://www.antwerpen.be/product/adreswijziging-melden",
+    },
+    {
+      label: "Afval en containers",
+      href: "https://www.antwerpen.be/product/afvalophaling-container",
+    },
+    {
+      label: "Melding maken",
+      href: "https://meldingen.antwerpen.be/",
+    },
+  ],
+} as const;
 
 export const API = {
   baseUrl: (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(/\/$/, ""),
   healthEndpoint: "/health",
   chatEndpoint: "/chat",
+  modelsEndpoint: "/models",
 } as const;
 
 export const CHAT = {
   minLength: 5,
   maxLength: 1000,
   suggestedPrompts: [
-    "Wat kun je allemaal doen?",
-    "Vertel me iets interessants over AI.",
-    "Help me met een creatief idee.",
+    "Hoe vraag ik een identiteitskaart aan?",
+    "Waar kan ik mijn adres wijzigen?",
+    "Waar is het dichtstbijzijnde stadsloket?",
+    "Hoe meld ik sluikstort in mijn straat?",
   ],
   models: [
-    { value: "tinyllama", label: "tinyllama" },
-    { value: "llama3.1", label: "llama3.1" },
+    { value: "gemma3:12b", label: "gemma3:12b" },
     { value: "gemma3:4b", label: "gemma3:4b" },
   ],
-  defaultModel: "tinyllama",
+  defaultModel: "gemma3:4b",
 } as const;
 
 export const TIMING = {
@@ -43,7 +134,7 @@ export const TIMING = {
 } as const;
 
 export const APP = {
-  locale: "nl-NL",
+  locale: "nl-BE",
 } as const;
 
 export const AUDIO = {

@@ -3,32 +3,30 @@ import { NL } from "@/lib/locales/nl";
 const TypingIndicator = () => {
   return (
     <div
-      className="inline-flex items-center gap-3 self-start rounded-2xl border border-glass-border bg-glass-bg px-4 py-3 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-300"
-      aria-label={NL.chat.typingAriaLabel}
+      role="status"
+      className="flex items-center gap-2 font-sans text-[0.8125rem] text-ink-muted"
     >
-      <span className="text-xs font-medium uppercase tracking-wider text-text-muted">
-        {NL.chat.typingLabel}
+      <span>{NL.chat.typingLabel}</span>
+      <span className="flex items-center gap-1" aria-hidden="true">
+        <Mark delay="0ms" />
+        <Mark delay="160ms" />
+        <Mark delay="320ms" />
       </span>
-      <div className="flex items-center gap-1.5">
-        <Dot delay="0ms" />
-        <Dot delay="150ms" />
-        <Dot delay="300ms" />
-      </div>
     </div>
   );
 };
 
 export default TypingIndicator;
 
-type DotProps = {
+type MarkProps = {
   delay: string;
 };
 
-const Dot = ({ delay }: DotProps) => (
-  <div
-    className="size-2 rounded-full bg-brand-primary"
+const Mark = ({ delay }: MarkProps) => (
+  <span
+    className="size-1.5 rounded-[1px] bg-red"
     style={{
-      animation: "typing-bounce 1.2s ease-in-out infinite",
+      animation: "mark-pulse 1.2s ease-in-out infinite",
       animationDelay: delay,
     }}
   />

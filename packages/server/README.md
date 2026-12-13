@@ -1,4 +1,4 @@
-# WonderWorld Chat server
+# Stad Antwerpen chat server
 
 To install dependencies:
 

@@ -118,26 +118,28 @@ export const ModelSelector = ({
         }
         onKeyDown={handleKeyDown}
         disabled={disabled}
-        className="flex w-full items-center justify-between gap-2 rounded-full border border-glass-border bg-glass-bg px-3 py-1.5 pr-8 text-sm text-text-secondary outline-none transition hover:bg-glass-bg-active focus:border-focus disabled:opacity-50"
+        className="flex items-center gap-1.5 rounded-[3px] border border-hairline px-2 py-1 font-sans text-xs text-ink-soft transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-50"
         aria-haspopup="listbox"
         aria-controls={listboxId}
         aria-expanded={isOpen}
         aria-label={NL.chat.modelSelectorLabel}
       >
-        <span className="truncate">{selectedModel?.label ?? selected}</span>
+        <span className="max-w-32 truncate">
+          {selectedModel?.label ?? selected}
+        </span>
         <ChevronDown
-          className={`pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2 text-text-muted transition-transform ${isOpen ? "rotate-180" : ""}`}
+          className={`size-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
         />
       </button>
 
       {isOpen && (
         <div
           id={listboxId}
-          className="absolute left-0 top-full z-50 mt-2 min-w-full max-h-60 overflow-y-auto rounded-2xl border border-glass-border bg-glass-bg p-1.5 shadow-lg"
+          className="absolute bottom-full left-0 z-50 mb-2 min-w-40 rounded-control border border-hairline bg-sheet p-1 shadow-[0_12px_24px_rgba(22,22,22,0.12)]"
           role="listbox"
           aria-label={NL.chat.modelListLabel}
         >
-          <ul className="flex flex-col gap-0.5">
+          <ul className="flex flex-col">
             {models.map((model, index) => (
               <li key={model.value}>
                 <button
@@ -147,15 +149,15 @@ export const ModelSelector = ({
                   aria-selected={model.value === selected}
                   onClick={() => handleSelect(model.value)}
                   onMouseEnter={() => setActiveIndex(index)}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm transition ${
+                  className={`flex w-full items-center justify-between gap-3 rounded-[3px] px-2 py-1.5 text-left font-sans text-[0.8125rem] transition-colors ${
                     index === activeIndex
-                      ? "bg-glass-bg-active text-text-primary"
-                      : "text-text-secondary hover:bg-glass-bg-active hover:text-text-primary"
+                      ? "bg-sunk text-ink"
+                      : "text-ink-soft hover:bg-sunk hover:text-ink"
                   }`}
                 >
                   <span>{model.label}</span>
                   {model.value === selected && (
-                    <Check className="size-4 text-brand-primary" />
+                    <Check className="size-3.5 text-red" />
                   )}
                 </button>
               </li>

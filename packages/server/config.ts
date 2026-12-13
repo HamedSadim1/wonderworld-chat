@@ -1,4 +1,8 @@
+import dotenv from "dotenv";
 import z from "zod";
+
+// Load .env before the schema reads process.env.
+dotenv.config();
 
 const normalizeBaseUrl = (url: string): string => url.replace(/\/$/, "");
 
@@ -20,9 +24,9 @@ const configSchema = z.object({
       .default("http://localhost:11434")
       .transform(normalizeBaseUrl),
     model: z.string().default("tinyllama"),
-    temperature: preprocessNumber(z.number().default(0.2)),
-    maxTokens: preprocessNumber(z.number().int().positive().default(256)),
-    timeoutMs: preprocessNumber(z.number().int().positive().default(120000)),
+    temperature: preprocessNumber(z.number().default(0.1)),
+    maxTokens: preprocessNumber(z.number().int().positive().default(900)),
+    timeoutMs: preprocessNumber(z.number().int().positive().default(300000)),
   }),
 
   chat: z.object({

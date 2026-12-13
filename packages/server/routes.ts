@@ -2,6 +2,7 @@ import express, { type Request, type Response } from "express";
 import { chatController } from "./controllers/chat.controller";
 import { logger } from "./lib/logger";
 import { config } from "./config";
+import { listModels } from "./services/ollama.service";
 
 const OLLAMA_BASE_URL = config.ollama.baseUrl;
 
@@ -29,6 +30,16 @@ router.get("/api/health", async (req: Request, res: Response) => {
       ollama: "unreachable",
       error: error instanceof Error ? error.message : "Unknown error",
     });
+  }
+});
+
+router.get("/api/models", async (req: Request, res: Response) => {
+  try {
+    const models = await listModels();
+    res.json({ models });
+  } catch (error) {
+    logger.error(error, "Could not list models");
+    res.status(503).json({ models: [], error: "Ollama is not reachable" });
   }
 });
 

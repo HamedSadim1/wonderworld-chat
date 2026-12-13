@@ -1,8 +1,10 @@
-# WonderWorld Chat (Full Stack)
+# Stad Antwerpen Chat (Full Stack)
 
 ![Screenshot](public/screenshot.png)
 
-WonderWorld Chat is an AI-powered assistant for WonderWorld Park visitors. It pairs a polished Vite + React frontend with an Express + Bun backend that streams answers from a local [Ollama](https://ollama.com) LLM. The UI features glassmorphism panels, markdown message rendering, typing audio feedback, and persistent conversation memory.
+A demo assistant for City of Antwerp services. It streams answers from a local [Ollama](https://ollama.com) model through an Express + Bun backend, and answers only from a data file with public information from [antwerpen.be](https://www.antwerpen.be).
+
+This is not an official City of Antwerp channel. The official A logo and the city typefaces are protected and are not used here; the interface is a typographic civic design in red and white.
 
 ## Table of contents
 
@@ -10,31 +12,33 @@ WonderWorld Chat is an AI-powered assistant for WonderWorld Park visitors. It pa
 2. [Repository layout](#repository-layout)
 3. [Root workspace](#root-workspace)
 4. [Client app (`packages/client`)](#client-app-packagesclient)
-5. [Server app (`packages/server`)](#server-app-packagesserver)
-6. [Environment variables](#environment-variables)
-7. [Development workflow](#development-workflow)
-8. [Production notes](#production-notes)
-9. [Dependency maintenance](#dependency-maintenance)
-10. [Troubleshooting](#troubleshooting)
+5. [Server app (`packages/server`)](#server-app-packageserver)
+6. [Data and legal notes](#data-and-legal-notes)
+7. [Environment variables](#environment-variables)
+8. [Development workflow](#development-workflow)
+9. [Production notes](#production-notes)
+10. [Dependency maintenance](#dependency-maintenance)
+11. [Troubleshooting](#troubleshooting)
 
 ## Project overview
 
-- **Goal**: Give WonderWorld Park visitors a friendly, AI-driven chat experience powered by curated prompts (`packages/server/prompts`) and a local LLM via Ollama.
-- **Stack**: Bun runtime, Express, Vite, React, TypeScript, Tailwind CSS v4, `react-hook-form`, `react-markdown`, and Lucide icons.
-- **Highlights**: Streaming responses, neon gradients, glass panels, responsive navbar/footer, markdown answers, typing audio feedback, and conversation memory keyed by `conversationId`.
+- **Goal**: give residents and visitors short, correct answers about documents, city counters, waste, reports and contact, with a link to the official page.
+- **Stack**: Bun runtime, Express, Vite, React, TypeScript, Tailwind CSS v4, `react-hook-form`, `react-markdown`, Lucide icons and Fontsource.
+- **Highlights**: streaming answers, a red civic banner, a rail with the ten districts and their postal codes, an appointment note for the counters, markdown answers, typing audio feedback, and conversation memory keyed by `conversationId`.
+- **Assistant name**: Stadsassistent.
 
 ## Repository layout
 
 ```text
 ├── index.ts               # Concurrently launches client + server in dev
 ├── package.json           # Workspace root scripts + dev tooling
-├── tsconfig.json          # Root TS config (extends to packages)
+├── design-plans/          # Design research, audits and implementation plans
+├── public/                # Root assets, including the README screenshot
 ├── packages/
 │   ├── client/            # Vite React front-end (UI, assets, styling)
 │   └── server/            # Bun Express backend + Ollama integration
 ├── .husky/                # Git hooks (prepare via `bun prepare`)
-├── .lintstagedrc          # Lint-staged config
-└── README.md              # This document
+└── .lintstagedrc          # Lint-staged config
 ```
 
 ## Root workspace
@@ -44,48 +48,51 @@ WonderWorld Chat is an AI-powered assistant for WonderWorld Park visitors. It pa
   - `bun run format`: formats the repo with Prettier.
   - `bun run typecheck`: type-checks the client (`tsc -b`) and the server (`tsc --noEmit`).
   - `bun run prepare`: installs Husky hooks.
-- **Shared config**: `.prettierrc`, `.lintstagedrc`, TypeScript config, and Bun lockfile.
+- **Shared config**: `.prettierrc`, `.lintstagedrc`, TypeScript config and the Bun lockfile.
 
 ## Client app (`packages/client`)
 
 - **Framework**: React + Vite + TypeScript with Tailwind via `@tailwindcss/vite`.
 - **Entry points**:
-  - `src/main.tsx`: mounts `<App />` with the theme styles.
-  - `src/App.tsx`: wraps the entire experience (glow background, navbar, ChatBot, footer).
-- **Key UI components** (`src/components/Chat`):
-  - `ChatBot.tsx`: handles state, audio cues, API calls, and layout.
-  - `ChatMessages.tsx`: renders markdown responses and user/assistant bubbles.
-  - `ChatInput.tsx`: glass textarea with enter-submit and gradient send button.
-  - `TypingIndicator.tsx`: animated dots in a glass badge.
-- **Styling**: `src/index.css` defines theme tokens, gradients, `.glass-panel`, custom scrollbar, etc.
+  - `src/main.tsx`: imports the Commissioner font from Fontsource, then the stylesheet, and mounts `<App />`.
+  - `src/App.tsx`: red banner with the wordmark, phone and site link, the district rail, the chat, and the footer with the demo notice.
+- **Key UI components** (`src/components/chat`):
+  - `ChatBot.tsx`: state, audio cues, API calls and layout.
+  - `ChatMessages.tsx`: markdown answers and the visitor's own message.
+  - `ChatInput.tsx`: bordered composer with enter-submit, model picker and send button.
+  - `TypingIndicator.tsx`: red signal marks while the assistant works.
+  - `ChatHeader.tsx`, `ConnectionStatusBadge.tsx`, `ErrorBanner.tsx`, `SuggestedPrompts.tsx`.
+- **Styling**: `src/index.css` defines the tokens (red `#C41230`, deep red, paper, ink, orange signal, green status), the `.prose-guide` markdown styling and the thin scrollbar. One font family, no dark theme.
 - **Config**:
-  - `vite.config.ts`: sets alias `@ → src`, adds Tailwind plugin, and proxies `/api` → `http://localhost:3000` for dev.
-  - `.env.example`: exposes `VITE_API_BASE_URL` for builds that need an absolute API URL.
+  - `vite.config.ts`: alias `@ → src`, Tailwind plugin, `/api` proxy to `http://localhost:3000`.
+  - `.env.example`: `VITE_API_BASE_URL` for builds with a separate API origin.
 - **Scripts** (`package.json`)
-  - `bun run dev`: Vite dev server (default port 5173).
-  - `bun run build`: production build (outputs to `dist/`).
-  - `bun run typecheck`: type-checks the app (`tsc -b`).
-  - `bun run lint`: runs ESLint.
-  - `bun run check`: runs `typecheck` and `lint` together.
-  - `bun run preview`: preview the built app.
+  - `bun run dev`, `build`, `typecheck`, `lint`, `check`, `preview`.
 
 ## Server app (`packages/server`)
 
-- **Runtime**: Bun with Express 5, Zod validation, and native `fetch` (Bun).
+- **Runtime**: Bun with Express 5, Zod validation and native `fetch`.
 - **Flow**:
-  1. `index.ts` loads env vars, boots Express, and mounts `routes.ts`.
-  2. `routes.ts` exposes `/api/chat` which delegates to `chatController`.
-  3. `chat.controller.ts` validates input (prompt + UUID conversationId) using Zod, then calls `chatService`.
-  4. `chat.service.ts` loads WonderWorld prompt templates, tracks conversation history via `conversationRepository`, and calls Ollama (`/api/chat`).
-  5. Responses are stored back into the repository so future turns share context.
+  1. `index.ts` loads env vars, boots Express and mounts `routes.ts`.
+  2. `routes.ts` exposes `/api/health` and `/api/chat`.
+  3. `chat.controller.ts` validates the prompt and a UUID `conversationId`.
+  4. `chat.service.ts` loads the instructions, adds history and calls Ollama.
+  5. Answers are stored in the in-memory repository for the next turn.
 - **Prompts** (`prompts/`):
-  - `chatbox.txt`: main system instructions with `{{parkInfo}}` placeholder.
-  - `WonderWord.md`: data inserted into the prompt (park info, attractions, etc.).
-- **State store** (`repositories/conversation.repository.ts`): in-memory map of conversation history. Swap for Redis/Postgres in production.
-- **Scripts** (`package.json`)
-  - `bun run dev`: watch mode (`bun --watch run index.ts`).
-  - `bun run start`: runs the server once (`bun run index.ts`).
-- **Dependencies**: Express 5, Zod 4, dotenv 18, `express-rate-limit`, `lru-cache`, `pino` + `pino-pretty` for logging. OpenAI SDK removed; Ollama used directly.
+  - `chatbox.txt`: the assistant role and rules, with a `{{cityInfo}}` placeholder.
+  - `StadAntwerpen.md`: the city data the assistant may use. Update this file when the city changes a service, link or phone number.
+- **Model choice**: `GET /api/models` lists the models that Ollama has installed. The server asks Ollama for that list, picks the requested model when it exists, and otherwise falls back to the configured model or the first installed one. A stale model name in the client can no longer block an answer. The client fills its model menu from the same endpoint.
+- **Opening hours**: the data file has the weekly hours of the counters, and every request adds today's and tomorrow's date. A question like "does Linkeroever open tomorrow?" is answered from the table, and a closed day is called closed.
+- **Default model**: `gemma3:4b`. On a CPU it answers in seconds; `gemma3:12b` gives slightly richer answers but can pass the 5-minute timeout on a long question. The model menu lets the user switch. Answers are capped at 900 tokens, enough for a list of all counters.
+- **Speed**: the server keeps the model loaded for 30 minutes (`keep_alive`). The first question after a long pause can still take a few minutes on a laptop, because Ollama has to load the model.
+- **State store** (`repositories/conversation.repository.ts`): in-memory. Use Redis or Postgres in production.
+
+## Data and legal notes
+
+- All city facts come from antwerpen.be pages read in December 2026. The assistant is told to answer only from that file and to say when it does not know.
+- Opening hours differ per counter and change over time, so the interface says "op afspraak" and links to the official overview instead of promising hours.
+- The official A logo is a registered EU trademark. The city typefaces (Antwerpen, Sun Antwerpen) are copyright protected. This demo uses neither: it has a typographic wordmark and the open font Commissioner.
+- The footer and the chat note say that this is a demo, not an official channel.
 
 ## Environment variables
 
@@ -97,9 +104,9 @@ NODE_ENV="development"
 
 OLLAMA_BASE_URL="http://127.0.0.1:11434"
 OLLAMA_MODEL="llama3.1"
-OLLAMA_TEMPERATURE="0.2"
-OLLAMA_MAX_TOKENS="256"
-OLLAMA_TIMEOUT_MS="120000"
+OLLAMA_TEMPERATURE="0.1"
+OLLAMA_MAX_TOKENS="900"
+OLLAMA_TIMEOUT_MS="300000"
 
 MAX_HISTORY_MESSAGES="10"
 MAX_STORED_MESSAGES="50"
@@ -114,7 +121,7 @@ LOG_LEVEL="info"
 LOG_PRETTY="false"
 ```
 
-All values are optional; `packages/server/config.ts` validates them with Zod and applies the defaults shown above. The default model is `tinyllama`, so set `OLLAMA_MODEL` when you use a different model. Set `LOG_PRETTY="true"` for readable logs in development.
+All values are optional; `packages/server/config.ts` validates them with Zod and applies the defaults shown above. The default model is `tinyllama`, so set `OLLAMA_MODEL` when you use another model. Set `LOG_PRETTY="true"` for readable logs in development.
 
 ### Client (`packages/client/.env`)
 
@@ -122,18 +129,18 @@ All values are optional; `packages/server/config.ts` validates them with Zod and
 VITE_API_BASE_URL="http://localhost:3000/api"
 ```
 
-Optional—defaults to `/api` so the Vite proxy handles dev requests. Set an absolute URL when deploying the client separately from the API.
+Optional. It defaults to `/api`, so the Vite proxy handles dev requests. Set an absolute URL when you deploy the client separately from the API.
 
 ## Development workflow
 
 1. Install deps: `bun install` (root).
-2. Ensure Ollama daemon is running: `ollama serve` and `ollama pull llama3.1` (or another model, set with `OLLAMA_MODEL` in `.env`).
-3. Start both apps: `bun run dev` (runs `index.ts` → `concurrently`).
-   - Server listens on `http://localhost:3000` and exposes `/api/chat`.
-   - Client runs on `http://localhost:5173` and proxies `/api` calls to the server.
-4. Open `http://localhost:5173`, type a prompt, and watch the conversation update with glass effects + audio cues.
+2. Start Ollama and pull a model: `ollama serve` and `ollama pull llama3.1`.
+3. Start both apps: `bun run dev`.
+   - Server: `http://localhost:3000`, with `/api/health` and `/api/chat`.
+   - Client: `http://localhost:5173`, proxy to `/api`.
+4. Open `http://localhost:5173` and ask a question, for example "Hoe vraag ik een identiteitskaart aan?".
 
-Run apps separately if needed:
+Run the apps separately if needed:
 
 ```bash
 cd packages/server && bun run dev
@@ -142,27 +149,26 @@ cd packages/client && bun run dev
 
 ## Production notes
 
-1. Build client assets: `cd packages/client && bun run build` → `dist/`.
-2. Serve the static files (via CDN, reverse proxy, or from the server).
-3. Deploy the Bun server (or transpile to Node) with `.env` pointing to a reachable Ollama endpoint.
-4. Consider persisting conversations in a real datastore (Redis/Postgres) instead of in-memory maps for multi-instance deployments.
+1. Build the client: `cd packages/client && bun run build` → `dist/`.
+2. Serve `dist/` from a CDN or reverse proxy.
+3. Deploy the Bun server with `.env` pointing to a reachable Ollama endpoint.
+4. Replace the in-memory store with a real datastore for multiple instances.
 
 ## Dependency maintenance
 
 All packages were updated in December 2026.
 
-- `bun update`: updates every package, including sub-dependencies, to the newest version inside the ranges in `package.json`.
-- `bun audit`: checks the lockfile for known vulnerabilities. The current lockfile reports no vulnerabilities.
-- `bunx npm-check-updates -u --workspaces`: raises the ranges in the `package.json` files to the latest published versions.
-- **TypeScript** stays on 5.9.3 and **ESLint** on 9.39.5. TypeScript 7 is a major rewrite, and ESLint 10 does not work with `eslint-plugin-react` 7 yet (`react/display-name` crashes).
-- Do not run `bun audit fix --latest` without checking: it crosses major versions.
+- `bun update`: updates every package inside the ranges in `package.json`.
+- `bun audit`: checks the lockfile for known vulnerabilities.
+- `bunx npm-check-updates -u --workspaces`: raises the ranges to the latest versions.
+- **TypeScript** stays on 5.9.3 and **ESLint** on 9.39.5. TypeScript 7 is a major rewrite, and ESLint 10 does not work with `eslint-plugin-react` 7 yet.
 
 ## Troubleshooting
 
-- **React Markdown error**: Versions ≥9 disallow `className` on `<ReactMarkdown>`. Wrap it in a styled container instead (already in code).
-- **No response from chat**: Check server logs and ensure Ollama is reachable. Use `curl` to POST to `/api/chat` with prompt + UUID.
-- **Ollama failures**: Confirm the model exists (`ollama list`) and matches `OLLAMA_MODEL`.
-- **Proxy issues**: If deploying client separately, set `VITE_API_BASE_URL` to the full server URL or configure your proxy accordingly.
+- **React Markdown error**: versions ≥9 disallow `className` on `<ReactMarkdown>`. Wrap it in a styled container (already in the code).
+- **No response from chat**: check the server logs and make sure Ollama is reachable.
+- **Ollama failures**: confirm the model exists (`ollama list`) and matches `OLLAMA_MODEL`.
+- **Proxy issues**: set `VITE_API_BASE_URL` to the full server URL or configure your proxy.
 
 ---
 
