@@ -25,7 +25,7 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 
 - **Goal**: give residents and visitors short, correct answers about documents, city counters, waste, reports and contact, with a link to the official page.
 - **Stack**: Bun runtime, Express, Vite, React, TypeScript, Tailwind CSS v4, `react-hook-form`, `react-markdown`, Lucide icons and Fontsource.
-- **Highlights**: a landing page with the city facts and example questions, streaming answers, a red civic banner, a rail with the ten districts, their postal codes, and the eleven city counters with address and opening hours, markdown answers, typing audio feedback, and conversation memory keyed by `conversationId`.
+- **Highlights**: a landing page with the city facts and example questions, answers that stream word by word, a red civic banner, a rail with the ten districts, their postal codes, and the eleven city counters with address and opening hours, markdown answers, typing audio feedback, and conversation memory keyed by `conversationId`.
 - **Routes**: `#/` is the landing page, `#/gesprek` is the chat. A link can open the chat with a question ready, for example `#/gesprek?q=Wat kost een Kids-ID%3F`. The app has no router, so it works on any static host.
 - **Assistant name**: Stadsassistent.
 
@@ -61,7 +61,7 @@ This is not an official City of Antwerp channel. The official A logo and the cit
   - `src/App.tsx`: red banner with the wordmark, phone and site link, the district rail, the chat, and the footer with the demo notice.
 - **Landing page** (`src/components/landing/LandingPage.tsx`): the hero with a real screenshot, what the assistant does, six example questions that open the chat, the table of all eleven counters, the prices, the three steps for a document, the ten districts, how it works, and the sources.
 - **Key UI components** (`src/components/chat`):
-  - `ChatBot.tsx`: state, audio cues, API calls and layout.
+  - `ChatBot.tsx`: state, audio cues, streaming API calls and layout. The answer grows in the panel while the model writes it, and the panel follows the text.
   - `ChatMessages.tsx`: markdown answers and the visitor's own message. Each message is a memoized row, so a streamed answer only re-renders the row that changes.
   - `ChatInput.tsx`: bordered composer with enter-submit, model picker and send button. The textarea has a hidden label for screen readers.
   - `ModelSelector.tsx`: a listbox with focus on the options, so the keyboard and screen readers can pick a model.
@@ -83,6 +83,7 @@ This is not an official City of Antwerp channel. The official A logo and the cit
   3. `chat.controller.ts` validates the prompt and a UUID `conversationId`.
   4. `chat.service.ts` loads the instructions, picks the sections the question needs, adds the date and calls Ollama.
   5. Answers are stored in the in-memory repository for the next turn.
+- **Streaming**: the server asks Ollama for a stream and forwards every piece over server-sent events, so the client can show the answer while it is written. When the visitor closes the page or asks a new question, the server stops the Ollama request; without that, an abandoned answer keeps the model busy and the next question waits.
 - **Small context**: `lib/context.ts` sends only the parts of the data file that the question needs, at most three sections plus the opening hours. A small model loses the right line in a long prompt, so less text gives better answers and faster replies. When no section matches, the server sends the whole file.
 - **Computed hours**: `lib/openings.ts` reads the weekly hours from the data file, then writes one line per counter and the state of every counter for today, tomorrow and the day after. The model gets the date and the open counters together, so it does not have to work out which weekday a date is.
 - **Prompts** (`prompts/`):

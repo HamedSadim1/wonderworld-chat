@@ -42,6 +42,7 @@ type SubmitOptions = {
 const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isAssistantTyping, setIsAssistantTyping] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string>("");
   const [connectionStatus, setConnectionStatus] =
     useState<ConnectionStatus>("checking");
@@ -162,7 +163,9 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
 
       container.scrollTo({
         top: container.scrollHeight,
-        behavior: isAssistantTyping ? "auto" : "smooth",
+        // Follow the text directly while it streams; a smooth scroll on every
+        // word would never catch up.
+        behavior: isAssistantTyping || isStreaming ? "auto" : "smooth",
       });
     };
 
@@ -177,7 +180,7 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
         cancelAnimationFrame(scrollFrameRef.current);
       }
     };
-  }, [messages, isAssistantTyping, error]);
+  }, [messages, isAssistantTyping, isStreaming, error]);
 
   const onSubmit = async (
     { prompt }: ChatFormData,
@@ -263,6 +266,9 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
         }
 
         if ("chunk" in data) {
+          // The first piece of text replaces the waiting signal.
+          setIsAssistantTyping(false);
+          setIsStreaming(true);
           appendChunk(data.chunk);
         }
       };
@@ -303,6 +309,7 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
       });
     } finally {
       setIsAssistantTyping(false);
+      setIsStreaming(false);
       abortControllerRef.current = null;
     }
   };

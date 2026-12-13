@@ -22,7 +22,7 @@ type InstructionsCache = {
 
 let instructionsCache: InstructionsCache | null = null;
 
-interface OllamaResponse {
+interface OllamaChunk {
   message?: {
     role?: string;
     content?: string;
@@ -30,6 +30,9 @@ interface OllamaResponse {
   done?: boolean;
   error?: string;
 }
+
+/** Split an answer into pieces that keep their whitespace, so markdown stays intact. */
+const toStreamParts = (text: string) => text.match(/\S+\s*/g) ?? [];
 
 const responseCache = new LRUCache<string, string>({
   max: config.chat.maxCacheEntries,
@@ -117,9 +120,19 @@ export const chatService = {
     const cached = responseCache.get(getCacheKey(prompt, systemPrompt));
     if (cached && history.length === 0) {
       logger.info({ prompt, conversationId }, "Cache hit for prompt");
-      sendSSE(res, { chunk: cached });
-      sendSSE(res, { done: true });
-      res.end();
+
+      // Play the cached answer back at a reading pace, so it looks the same as
+      // a fresh answer.
+      for (const part of toStreamParts(cached)) {
+        if (res.writableEnded) break;
+        sendSSE(res, { chunk: part });
+        await new Promise((resolve) => setTimeout(resolve, 12));
+      }
+
+      if (!res.writableEnded) {
+        sendSSE(res, { done: true });
+        res.end();
+      }
       return;
     }
 
@@ -129,7 +142,7 @@ export const chatService = {
     const ollamaBody = {
       model: modelName,
       messages: payload,
-      stream: false,
+      stream: true,
       // Keep the model in memory between questions; loading a large model
       // takes minutes on a laptop.
       keep_alive: "30m",
@@ -142,6 +155,26 @@ export const chatService = {
       },
     };
 
+    // Stop the generation when the visitor closes the page or asks a new
+    // question. Without this, an aborted request keeps the model busy and the
+    // next question waits behind it.
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, config.ollama.timeoutMs);
+
+    const onClientGone = () => {
+      if (!res.writableEnded) controller.abort();
+    };
+    res.on("close", onClientGone);
+
+    const cleanup = () => {
+      clearTimeout(timeoutId);
+      res.off("close", onClientGone);
+    };
+
     let ollamaResponse: globalThis.Response;
     try {
       ollamaResponse = await fetch(`${config.ollama.baseUrl}/api/chat`, {
@@ -151,13 +184,20 @@ export const chatService = {
           Connection: "close",
         },
         body: JSON.stringify(ollamaBody),
-        signal: AbortSignal.timeout(config.ollama.timeoutMs),
+        signal: controller.signal,
       });
     } catch (error) {
-      const isTimeout =
-        (error instanceof DOMException && error.name === "TimeoutError") ||
-        (error instanceof Error && error.name === "TimeoutError");
-      const message = isTimeout
+      cleanup();
+
+      if (controller.signal.aborted && !timedOut) {
+        logger.info(
+          { conversationId },
+          "Client left before the answer started"
+        );
+        return;
+      }
+
+      const message = timedOut
         ? `Ollama timed out after ${config.ollama.timeoutMs}ms at ${config.ollama.baseUrl}. Make sure Ollama is running and the model "${modelName}" is available.`
         : `Failed to connect to Ollama at ${config.ollama.baseUrl}. Make sure Ollama is running.`;
       logger.error({ error, baseUrl: config.ollama.baseUrl }, message);
@@ -173,20 +213,81 @@ export const chatService = {
       throw error;
     }
 
-    let fullResponse = "";
-    try {
-      const data = (await ollamaResponse.json()) as OllamaResponse;
-      const content = data.message?.content ?? "";
-      fullResponse = content;
-      if (content) {
-        sendSSE(res, { chunk: content });
-      }
-    } catch (parseError) {
-      logger.warn({ parseError }, "Failed to parse Ollama response");
-      sendSSE(res, { error: "Failed to parse Ollama response" });
+    // Forward every piece of the answer as soon as Ollama writes it, so the
+    // client can show the answer word by word.
+    const reader = ollamaResponse.body?.getReader();
+    if (!reader) {
+      logger.warn("Ollama returned a response without a body");
+      sendSSE(res, { error: "Ollama returned an empty response" });
       res.end();
       return;
     }
+
+    let fullResponse = "";
+    const decoder = new TextDecoder();
+    let lineBuffer = "";
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        lineBuffer += decoder.decode(value, { stream: true });
+        const lines = lineBuffer.split("\n");
+        lineBuffer = lines.pop() ?? "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+
+          let chunk: OllamaChunk;
+          try {
+            chunk = JSON.parse(trimmed) as OllamaChunk;
+          } catch (parseError) {
+            logger.warn(
+              { parseError },
+              "Skipped a line from the Ollama stream"
+            );
+            continue;
+          }
+
+          if (chunk.error) {
+            throw new Error(`Ollama error: ${chunk.error}`);
+          }
+
+          const content = chunk.message?.content ?? "";
+          if (!content) continue;
+
+          fullResponse += content;
+          if (!res.writableEnded) sendSSE(res, { chunk: content });
+        }
+      }
+    } catch (streamError) {
+      cleanup();
+
+      if (controller.signal.aborted && !timedOut) {
+        logger.info(
+          { conversationId },
+          "Client left while the answer streamed"
+        );
+        if (!res.writableEnded) res.end();
+        return;
+      }
+
+      logger.error({ streamError }, "Streaming from Ollama failed");
+      if (!res.writableEnded) {
+        sendSSE(res, {
+          error:
+            streamError instanceof Error
+              ? streamError.message
+              : "The answer stopped early",
+        });
+        res.end();
+      }
+      return;
+    }
+
+    cleanup();
 
     const assistantMessage: ConversationMessage = {
       role: "assistant",
