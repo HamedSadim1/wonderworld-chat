@@ -16,6 +16,13 @@ const getPromptFromHash = (): string | null => {
   return value ? value : null;
 };
 
+/** Moves focus to the chat title so a screen reader announces the new view. */
+const focusChatTitle = () => {
+  requestAnimationFrame(() => {
+    document.getElementById("chat-title")?.focus();
+  });
+};
+
 const CityFacts = () => {
   return (
     <aside className="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto lg:pr-2">
@@ -112,6 +119,9 @@ function App() {
       if (window.location.hash.startsWith("#/")) {
         window.scrollTo({ top: 0 });
       }
+      if (getView() === "gesprek") {
+        focusChatTitle();
+      }
     };
 
     window.addEventListener("hashchange", onHashChange);
@@ -125,6 +135,7 @@ function App() {
     }
     setView("gesprek");
     window.scrollTo({ top: 0 });
+    focusChatTitle();
   };
 
   return (

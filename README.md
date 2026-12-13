@@ -59,9 +59,9 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 - **Entry points**:
   - `src/main.tsx`: imports the Commissioner font from Fontsource, then the stylesheet, and mounts `<App />`.
   - `src/App.tsx`: red banner with the wordmark, phone and site link, the district rail, the chat, and the footer with the demo notice.
-- **Landing page** (`src/components/landing/LandingPage.tsx`): the hero with a real screenshot, what the assistant does, six example questions that open the chat, the table of all eleven counters, the prices, the three steps for a document, the ten districts, how it works, and the sources.
+- **Landing page** (`src/components/landing`): `LandingPage.tsx` only composes the sections. Each section has its own file in `sections/`, and `parts.tsx` holds the shared `Section`, `SectionHead` and `IconTile`.
 - **Key UI components** (`src/components/chat`):
-  - `ChatBot.tsx`: state, audio cues, streaming API calls and layout. The answer grows in the panel while the model writes it, and the panel follows the text.
+  - `ChatBot.tsx`: the panel layout and the empty state. The work is in three hooks: `hooks/use-chat-stream.ts` (messages, streamed answers, retry), `hooks/use-connection-status.ts` (health poll) and `hooks/use-models.ts` (model list). `hooks/use-scroll-follow.ts` keeps the transcript at the bottom. The answer grows in the panel while the model writes it.
   - `ChatMessages.tsx`: markdown answers and the visitor's own message. Each message is a memoized row, so a streamed answer only re-renders the row that changes.
   - `ChatInput.tsx`: bordered composer with enter-submit, model picker and send button. The textarea has a hidden label for screen readers.
   - `ModelSelector.tsx`: a listbox with focus on the options, so the keyboard and screen readers can pick a model.
