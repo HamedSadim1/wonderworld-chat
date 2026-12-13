@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { NL } from "@/lib/locales/nl";
 
@@ -16,13 +16,20 @@ export const ModelSelector = ({
   disabled = false,
 }: ModelSelectorProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const baseId = useId();
+  const listboxId = `${baseId}-listbox`;
+  const optionId = (index: number) => `${baseId}-option-${index}`;
+
   const selectedIndex = Math.max(
     models.findIndex((model) => model.value === selected),
     0
   );
   const [activeIndex, setActiveIndex] = useState(selectedIndex);
+
   const containerRef = useRef<HTMLDivElement>(null);
-  const listboxId = "model-listbox";
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<(HTMLDivElement | null)[]>([]);
+
   const selectedModel = models.find((model) => model.value === selected);
 
   useEffect(() => {
@@ -44,50 +51,56 @@ export const ModelSelector = ({
     };
   }, [isOpen]);
 
+  useEffect(() => {
+    if (isOpen) optionRefs.current[activeIndex]?.focus();
+  }, [isOpen, activeIndex]);
+
   const openDropdown = () => {
     setActiveIndex(selectedIndex);
     setIsOpen(true);
   };
 
-  const handleSelect = (value: string) => {
-    onSelect(value);
+  const closeDropdown = (returnFocus = false) => {
     setIsOpen(false);
+    if (returnFocus) buttonRef.current?.focus();
   };
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+  const handleSelect = (value: string) => {
+    onSelect(value);
+    closeDropdown(true);
+  };
+
+  const handleTriggerKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>
+  ) => {
     if (disabled) return;
 
     switch (event.key) {
       case "ArrowDown":
-        event.preventDefault();
-        if (!isOpen) {
-          openDropdown();
-        } else {
-          setActiveIndex((prev) =>
-            prev < models.length - 1 ? prev + 1 : prev
-          );
-        }
-        break;
       case "ArrowUp":
-        event.preventDefault();
-        if (!isOpen) {
-          openDropdown();
-        } else {
-          setActiveIndex((prev) => (prev > 0 ? prev - 1 : prev));
-        }
-        break;
       case "Enter":
       case " ":
         event.preventDefault();
-        if (isOpen && activeIndex >= 0) {
-          handleSelect(models[activeIndex].value);
-        } else if (!isOpen) {
-          openDropdown();
-        }
+        openDropdown();
         break;
       case "Escape":
         event.preventDefault();
-        setIsOpen(false);
+        closeDropdown();
+        break;
+    }
+  };
+
+  const handleListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (models.length === 0) return;
+
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault();
+        setActiveIndex((prev) => (prev < models.length - 1 ? prev + 1 : prev));
+        break;
+      case "ArrowUp":
+        event.preventDefault();
+        setActiveIndex((prev) => (prev > 0 ? prev - 1 : prev));
         break;
       case "Home":
         event.preventDefault();
@@ -96,6 +109,18 @@ export const ModelSelector = ({
       case "End":
         event.preventDefault();
         setActiveIndex(models.length - 1);
+        break;
+      case "Enter":
+      case " ":
+        event.preventDefault();
+        handleSelect(models[activeIndex].value);
+        break;
+      case "Escape":
+        event.preventDefault();
+        closeDropdown(true);
+        break;
+      case "Tab":
+        closeDropdown();
         break;
     }
   };
@@ -106,17 +131,13 @@ export const ModelSelector = ({
     }
   };
 
-  const getOptionId = (index: number) => `model-option-${index}`;
-
   return (
     <div ref={containerRef} className="relative" onBlur={handleBlur}>
       <button
+        ref={buttonRef}
         type="button"
-        id="chat-model"
-        onClick={() =>
-          !disabled && (isOpen ? setIsOpen(false) : openDropdown())
-        }
-        onKeyDown={handleKeyDown}
+        onClick={() => (isOpen ? closeDropdown() : openDropdown())}
+        onKeyDown={handleTriggerKeyDown}
         disabled={disabled}
         className="flex items-center gap-1.5 rounded-[3px] border border-hairline px-2 py-1 font-sans text-xs text-ink-soft transition-colors hover:border-ink-muted hover:text-ink disabled:opacity-50"
         aria-haspopup="listbox"
@@ -128,6 +149,7 @@ export const ModelSelector = ({
           {selectedModel?.label ?? selected}
         </span>
         <ChevronDown
+          aria-hidden="true"
           className={`size-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
         />
       </button>
@@ -135,34 +157,35 @@ export const ModelSelector = ({
       {isOpen && (
         <div
           id={listboxId}
-          className="absolute bottom-full left-0 z-50 mb-2 min-w-40 rounded-control border border-hairline bg-sheet p-1 shadow-[0_12px_24px_rgba(22,22,22,0.12)]"
           role="listbox"
           aria-label={NL.chat.modelListLabel}
+          className="absolute bottom-full left-0 z-50 mb-2 min-w-40 rounded-control border border-hairline bg-sheet p-1 shadow-[0_12px_24px_rgba(22,22,22,0.12)]"
         >
-          <ul className="flex flex-col">
-            {models.map((model, index) => (
-              <li key={model.value}>
-                <button
-                  type="button"
-                  id={getOptionId(index)}
-                  role="option"
-                  aria-selected={model.value === selected}
-                  onClick={() => handleSelect(model.value)}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  className={`flex w-full items-center justify-between gap-3 rounded-[3px] px-2 py-1.5 text-left font-sans text-[0.8125rem] transition-colors ${
-                    index === activeIndex
-                      ? "bg-sunk text-ink"
-                      : "text-ink-soft hover:bg-sunk hover:text-ink"
-                  }`}
-                >
-                  <span>{model.label}</span>
-                  {model.value === selected && (
-                    <Check className="size-3.5 text-red" />
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {models.map((model, index) => (
+            <div
+              key={model.value}
+              id={optionId(index)}
+              role="option"
+              tabIndex={-1}
+              aria-selected={model.value === selected}
+              ref={(element) => {
+                optionRefs.current[index] = element;
+              }}
+              onMouseEnter={() => setActiveIndex(index)}
+              onClick={() => handleSelect(model.value)}
+              onKeyDown={handleListKeyDown}
+              className={`flex cursor-pointer items-center justify-between gap-3 rounded-[3px] px-2 py-1.5 text-left font-sans text-[0.8125rem] transition-colors ${
+                index === activeIndex
+                  ? "bg-sunk text-ink"
+                  : "text-ink-soft hover:bg-sunk hover:text-ink"
+              }`}
+            >
+              <span>{model.label}</span>
+              {model.value === selected && (
+                <Check aria-hidden="true" className="size-3.5 text-red" />
+              )}
+            </div>
+          ))}
         </div>
       )}
     </div>

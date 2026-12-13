@@ -96,6 +96,10 @@ const ChatInput = ({
       className="rounded-control border border-hairline bg-paper px-3 pb-2 pt-2.5 transition focus-within:border-red focus-within:ring-1 focus-within:ring-red/20"
       aria-label={NL.chat.inputAriaLabel}
     >
+      <label htmlFor="chat-prompt" className="sr-only">
+        {NL.chat.inputAriaLabel}
+      </label>
+
       <textarea
         {...rest}
         id="chat-prompt"

@@ -35,6 +35,10 @@ type ChatBotProps = {
   onPromptSent?: () => void;
 };
 
+type SubmitOptions = {
+  appendUserMessage?: boolean;
+};
+
 const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isAssistantTyping, setIsAssistantTyping] = useState(false);
@@ -175,17 +179,22 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
     };
   }, [messages, isAssistantTyping, error]);
 
-  const onSubmit = async ({ prompt }: ChatFormData) => {
+  const onSubmit = async (
+    { prompt }: ChatFormData,
+    { appendUserMessage = true }: SubmitOptions = {}
+  ) => {
     isNearBottomRef.current = true;
 
     try {
       setError("");
       playAudioSafe(popAudio);
 
-      setMessages((prev) => [
-        ...prev,
-        { role: "user", content: prompt, timestamp: new Date() },
-      ]);
+      if (appendUserMessage) {
+        setMessages((prev) => [
+          ...prev,
+          { role: "user", content: prompt, timestamp: new Date() },
+        ]);
+      }
       setIsAssistantTyping(true);
 
       abortControllerRef.current?.abort();
@@ -304,7 +313,10 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
       .reverse()
       .find((msg) => msg.role === "user");
     if (lastUserMessage) {
-      void onSubmit({ prompt: lastUserMessage.content, model: selectedModel });
+      void onSubmit(
+        { prompt: lastUserMessage.content, model: selectedModel },
+        { appendUserMessage: false }
+      );
     }
   };
 
