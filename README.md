@@ -16,9 +16,10 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 6. [Data and legal notes](#data-and-legal-notes)
 7. [Environment variables](#environment-variables)
 8. [Development workflow](#development-workflow)
-9. [Production notes](#production-notes)
-10. [Dependency maintenance](#dependency-maintenance)
-11. [Troubleshooting](#troubleshooting)
+9. [Code quality](#code-quality)
+10. [Production notes](#production-notes)
+11. [Dependency maintenance](#dependency-maintenance)
+12. [Troubleshooting](#troubleshooting)
 
 ## Project overview
 
@@ -33,7 +34,8 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 ```text
 ├── index.ts               # Concurrently launches client + server in dev
 ├── package.json           # Workspace root scripts + dev tooling
-├── design-plans/          # Design research, audits and implementation plans
+├── design-plans/          # Design research and the Antwerp redesign plan
+├── plans/                 # React audit and the implementation plans
 ├── public/                # Root assets, including the README screenshot
 ├── packages/
 │   ├── client/            # Vite React front-end (UI, assets, styling)
@@ -60,8 +62,9 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 - **Landing page** (`src/components/landing/LandingPage.tsx`): the hero with a real screenshot, what the assistant does, six example questions that open the chat, the table of all eleven counters, the prices, the three steps for a document, the ten districts, how it works, and the sources.
 - **Key UI components** (`src/components/chat`):
   - `ChatBot.tsx`: state, audio cues, API calls and layout.
-  - `ChatMessages.tsx`: markdown answers and the visitor's own message.
-  - `ChatInput.tsx`: bordered composer with enter-submit, model picker and send button.
+  - `ChatMessages.tsx`: markdown answers and the visitor's own message. Each message is a memoized row, so a streamed answer only re-renders the row that changes.
+  - `ChatInput.tsx`: bordered composer with enter-submit, model picker and send button. The textarea has a hidden label for screen readers.
+  - `ModelSelector.tsx`: a listbox with focus on the options, so the keyboard and screen readers can pick a model.
   - `TypingIndicator.tsx`: red signal marks while the assistant works.
   - `ChatHeader.tsx`, `ConnectionStatusBadge.tsx`, `ErrorBanner.tsx`, `SuggestedPrompts.tsx`.
 - **Styling**: `src/index.css` defines the tokens (red `#C41230`, deep red, paper, ink, orange signal, green status), the `.prose-guide` markdown styling and the thin scrollbar. One font family, no dark theme.
@@ -86,8 +89,7 @@ This is not an official City of Antwerp channel. The official A logo and the cit
   - `chatbox.txt`: the assistant role and rules, with a `{{cityInfo}}` placeholder.
   - `StadAntwerpen.md`: the city data the assistant may use. Update this file when the city changes a service, link or phone number.
 - **Model choice**: `GET /api/models` lists the models that Ollama has installed. The server asks Ollama for that list, picks the requested model when it exists, and otherwise falls back to the configured model or the first installed one. A stale model name in the client can no longer block an answer. The client fills its model menu from the same endpoint.
-- **Opening hours**: the data file and the rail have the weekly hours of nine counters. Every request adds today's and tomorrow's date, so a question like "does Linkeroever open tomorrow?" is answered from the table, and a closed day is called closed. Berchem and Borsbeek publish no hours on antwerpen.be; for those two the assistant says that it does not have the hours.
-- **Model list**: `GET /api/models` returns the models that Ollama has installed, so the menu in the client always shows real names.
+- **Opening hours**: the data file and the rail have the weekly hours of nine counters. The server turns them into a short line per counter plus the open counters for today, tomorrow and the day after, and puts that at the end of the prompt. A closed day is called closed. Berchem and Borsbeek publish no hours on antwerpen.be; for those two the assistant says that it does not have the hours.
 - **Default model**: `gemma3:4b`. On a CPU it answers in seconds; `gemma3:12b` gives slightly richer answers but can pass the 5-minute timeout on a long question. The model menu lets the user switch. Answers are capped at 900 tokens, enough for a list of all counters.
 - **Speed**: the server keeps the model loaded for 30 minutes (`keep_alive`). The first question after a long pause can still take a few minutes on a laptop, because Ollama has to load the model.
 - **State store** (`repositories/conversation.repository.ts`): in-memory. Use Redis or Postgres in production.
@@ -151,6 +153,14 @@ Run the apps separately if needed:
 cd packages/server && bun run dev
 cd packages/client && bun run dev
 ```
+
+## Code quality
+
+- **Checks**: `cd packages/client && bun run check` runs the type check and ESLint. `bun run build` builds the client. At the root, `bun run typecheck` covers both packages.
+- **React audit**: `plans/` holds the audit and four plans, all done. `plans/README.md` lists every finding, the ones that were rejected with a reason, and what was verified.
+- **Scanner**: `npx react-doctor@latest` could not analyze this checkout. It reports `analyzedFileCount: 0` because `oxlint` misses its native binding in the npx cache. Do not read its score as a result. Run it again on a machine where `oxlint` loads.
+- **What the client now does**: one memoized row per message (a streamed answer no longer re-parses the whole conversation), one `Intl` formatter, a real listbox for the model picker, a label on the question box, and a retry that keeps a single question in the transcript.
+- **Known open items**: the chat request has no client-side timeout, focus stays at the top after opening the chat, the health check keeps running while the chat is hidden, `ChatFormData.model` is unused, and the counter data exists in both the client and the server file. The plans and the table in `plans/README.md` describe each one.
 
 ## Production notes
 
