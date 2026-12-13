@@ -13,6 +13,8 @@ import { config } from "../config";
 import { resolveModel } from "./ollama.service";
 import { withOpeningSummary } from "../lib/openings";
 import { selectContext } from "../lib/context";
+import { brusselsDate } from "../lib/dates";
+import { sendEvent } from "../lib/sse";
 
 type InstructionsCache = {
   rules: string;
@@ -60,13 +62,12 @@ const getInstructions = async (): Promise<InstructionsCache> => {
 };
 
 const formatDay = (offsetDays: number) =>
-  new Intl.DateTimeFormat("nl-BE", {
+  brusselsDate(new Date(Date.now() + offsetDays * 86_400_000), {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone: "Europe/Brussels",
-  }).format(new Date(Date.now() + offsetDays * 86_400_000));
+  });
 
 const getDateNote = () =>
   [
@@ -81,11 +82,6 @@ const getCacheKey = (prompt: string, instructions: string) => {
     .digest("hex")
     .slice(0, 12);
   return `${version}:${prompt.trim().toLowerCase()}`;
-};
-
-const sendSSE = (res: Response, data: unknown) => {
-  res.write(`data: ${JSON.stringify(data)}\n\n`);
-  (res as Response & { flush?: () => void }).flush?.();
 };
 
 const buildPayload = (
@@ -125,12 +121,12 @@ export const chatService = {
       // a fresh answer.
       for (const part of toStreamParts(cached)) {
         if (res.writableEnded) break;
-        sendSSE(res, { chunk: part });
+        sendEvent(res, { chunk: part });
         await new Promise((resolve) => setTimeout(resolve, 12));
       }
 
       if (!res.writableEnded) {
-        sendSSE(res, { done: true });
+        sendEvent(res, { done: true });
         res.end();
       }
       return;
@@ -218,7 +214,7 @@ export const chatService = {
     const reader = ollamaResponse.body?.getReader();
     if (!reader) {
       logger.warn("Ollama returned a response without a body");
-      sendSSE(res, { error: "Ollama returned an empty response" });
+      sendEvent(res, { error: "Ollama returned an empty response" });
       res.end();
       return;
     }
@@ -259,7 +255,7 @@ export const chatService = {
           if (!content) continue;
 
           fullResponse += content;
-          if (!res.writableEnded) sendSSE(res, { chunk: content });
+          if (!res.writableEnded) sendEvent(res, { chunk: content });
         }
       }
     } catch (streamError) {
@@ -276,7 +272,7 @@ export const chatService = {
 
       logger.error({ streamError }, "Streaming from Ollama failed");
       if (!res.writableEnded) {
-        sendSSE(res, {
+        sendEvent(res, {
           error:
             streamError instanceof Error
               ? streamError.message
@@ -305,7 +301,7 @@ export const chatService = {
       logger.info({ prompt, conversationId }, "Cached response for prompt");
     }
 
-    sendSSE(res, { done: true });
+    sendEvent(res, { done: true });
     res.end();
   },
 };

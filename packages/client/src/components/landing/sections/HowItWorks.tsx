@@ -1,5 +1,5 @@
 import { BookOpen, Keyboard, Link2 } from "lucide-react";
-import { ExternalLink } from "@/components/ui";
+import { ExternalLink, textLinkClass } from "@/components/ui";
 import { SITE } from "@/lib/constants";
 import { NL } from "@/lib/locales/nl";
 import { IconTile, Section, SectionHead, type IconComponent } from "../parts";
@@ -28,10 +28,7 @@ export const HowItWorks = () => (
     </ol>
     <p className="mt-8 max-w-[70ch] border-t border-hairline pt-4 font-sans text-sm leading-relaxed text-ink-muted">
       {NL.landing.techLine}{" "}
-      <ExternalLink
-        href={SITE.githubUrl}
-        className="font-medium text-red underline-offset-4 hover:underline"
-      >
+      <ExternalLink href={SITE.githubUrl} className={textLinkClass}>
         {NL.landing.techLink}
       </ExternalLink>
     </p>

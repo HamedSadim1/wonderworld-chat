@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import z from "zod";
 import { chatService } from "../services/chat.service";
 import { logger } from "../lib/logger";
+import { sendEvent } from "../lib/sse";
 
 const chatSchema = z.object({
   prompt: z
@@ -37,12 +38,7 @@ export const chatController = {
       if (!res.headersSent) {
         res.status(500).json({ error: "Internal Server Error", details });
       } else {
-        res.write(
-          `data: ${JSON.stringify({
-            error: "Internal Server Error",
-            details,
-          })}\n\n`
-        );
+        sendEvent(res, { error: "Internal Server Error", details });
         res.end();
       }
     }

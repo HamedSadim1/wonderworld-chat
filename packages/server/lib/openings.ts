@@ -1,3 +1,5 @@
+import { brusselsDate } from "./dates";
+
 const WEEKDAYS = [
   "zondag",
   "maandag",
@@ -63,27 +65,16 @@ const parseCountersWithoutHours = (
     .filter((name): name is string => Boolean(name))
     .filter((name) => !hours.has(name));
 
-const nlWeekday = (date: Date) =>
-  new Intl.DateTimeFormat("nl-BE", {
-    weekday: "long",
-    timeZone: "Europe/Brussels",
-  }).format(date);
+const nlWeekday = (date: Date) => brusselsDate(date, { weekday: "long" });
 
 const shortDate = (date: Date) =>
-  new Intl.DateTimeFormat("nl-BE", {
-    day: "numeric",
-    month: "long",
-    timeZone: "Europe/Brussels",
-  }).format(date);
+  brusselsDate(date, { day: "numeric", month: "long" });
 
 const label = (offset: number) =>
   offset === 0 ? "vandaag" : offset === 1 ? "morgen" : "overmorgen";
 
 const weekdayIndex = (date: Date) => {
-  const name = new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    timeZone: "Europe/Brussels",
-  }).format(date);
+  const name = brusselsDate(date, { weekday: "short" }, "en-US");
 
   const map: Record<string, number> = {
     Sun: 0,

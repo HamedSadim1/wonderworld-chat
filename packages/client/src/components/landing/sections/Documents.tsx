@@ -1,4 +1,4 @@
-import { ExternalLink } from "@/components/ui";
+import { ExternalLink, Table, Td, Th, textLinkClass } from "@/components/ui";
 import { CITY } from "@/lib/constants";
 import { NL } from "@/lib/locales/nl";
 import { Section, SectionHead } from "../parts";
@@ -12,35 +12,28 @@ export const Documents = () => (
 
     <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div>
-        <table className="w-full border-collapse text-left font-sans text-sm">
+        <Table>
           <thead>
             <tr className="border-b border-hairline text-ink-muted">
-              <th scope="col" className="py-2 pr-4 font-medium">
-                {NL.landing.documentName}
-              </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                {NL.landing.priceLabel}
-              </th>
+              <Th>{NL.landing.documentName}</Th>
+              <Th className="pr-0 text-right">{NL.landing.priceLabel}</Th>
             </tr>
           </thead>
           <tbody>
             {CITY.documents.map((document) => (
               <tr key={document.name} className="border-b border-hairline">
-                <th scope="row" className="py-2.5 pr-4 font-normal text-ink">
+                <Th scope="row" className="py-2.5 font-normal text-ink">
                   {document.name}
-                </th>
-                <td className="py-2.5 text-right tabular-nums text-ink">
+                </Th>
+                <Td className="py-2.5 pr-0 text-right tabular-nums text-ink">
                   {document.price}
-                </td>
+                </Td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
         <p className="mt-3 font-sans text-sm">
-          <ExternalLink
-            href={CITY.pricesUrl}
-            className="font-medium text-red underline-offset-4 hover:underline"
-          >
+          <ExternalLink href={CITY.pricesUrl} className={textLinkClass}>
             {NL.landing.documentsLink}
           </ExternalLink>
         </p>

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { ChatBot } from "./components/chat";
 import { LandingPage } from "./components/landing";
-import { ExternalLink } from "./components/ui";
+import { ExternalLink, textLinkClass } from "./components/ui";
 import { CITY, SITE } from "./lib/constants";
+import { formatHours } from "./lib/format";
 import { NL } from "./lib/locales/nl";
 
 type View = "start" | "gesprek";
@@ -63,7 +64,7 @@ const CityFacts = () => {
                 {loket.address}
               </p>
               <p className="text-xs leading-snug text-ink-muted">
-                {loket.hours.replaceAll(" · ", ", ")}
+                {formatHours(loket.hours)}
               </p>
             </li>
           ))}
@@ -73,7 +74,7 @@ const CityFacts = () => {
         </p>
         <ExternalLink
           href={CITY.lokettenUrl}
-          className="mt-2 inline-block font-sans text-[0.8125rem] font-medium text-red underline-offset-4 hover:underline"
+          className={`${textLinkClass} mt-2 inline-block font-sans text-[0.8125rem]`}
         >
           {NL.city.countersLink}
         </ExternalLink>
