@@ -24,7 +24,7 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 
 - **Goal**: give residents and visitors short, correct answers about documents, city counters, waste, reports and contact, with a link to the official page.
 - **Stack**: Bun runtime, Express, Vite, React, TypeScript, Tailwind CSS v4, `react-hook-form`, `react-markdown`, Lucide icons and Fontsource.
-- **Highlights**: streaming answers, a red civic banner, a rail with the ten districts and their postal codes, an appointment note for the counters, markdown answers, typing audio feedback, and conversation memory keyed by `conversationId`.
+- **Highlights**: streaming answers, a red civic banner, a rail with the ten districts, their postal codes, and the eleven city counters with address and opening hours, markdown answers, typing audio feedback, and conversation memory keyed by `conversationId`.
 - **Assistant name**: Stadsassistent.
 
 ## Repository layout
@@ -82,7 +82,8 @@ This is not an official City of Antwerp channel. The official A logo and the cit
   - `chatbox.txt`: the assistant role and rules, with a `{{cityInfo}}` placeholder.
   - `StadAntwerpen.md`: the city data the assistant may use. Update this file when the city changes a service, link or phone number.
 - **Model choice**: `GET /api/models` lists the models that Ollama has installed. The server asks Ollama for that list, picks the requested model when it exists, and otherwise falls back to the configured model or the first installed one. A stale model name in the client can no longer block an answer. The client fills its model menu from the same endpoint.
-- **Opening hours**: the data file has the weekly hours of the counters, and every request adds today's and tomorrow's date. A question like "does Linkeroever open tomorrow?" is answered from the table, and a closed day is called closed.
+- **Opening hours**: the data file and the rail have the weekly hours of nine counters. Every request adds today's and tomorrow's date, so a question like "does Linkeroever open tomorrow?" is answered from the table, and a closed day is called closed. Berchem and Borsbeek publish no hours on antwerpen.be; for those two the assistant says that it does not have the hours.
+- **Model list**: `GET /api/models` returns the models that Ollama has installed, so the menu in the client always shows real names.
 - **Default model**: `gemma3:4b`. On a CPU it answers in seconds; `gemma3:12b` gives slightly richer answers but can pass the 5-minute timeout on a long question. The model menu lets the user switch. Answers are capped at 900 tokens, enough for a list of all counters.
 - **Speed**: the server keeps the model loaded for 30 minutes (`keep_alive`). The first question after a long pause can still take a few minutes on a laptop, because Ollama has to load the model.
 - **State store** (`repositories/conversation.repository.ts`): in-memory. Use Redis or Postgres in production.
@@ -90,7 +91,7 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 ## Data and legal notes
 
 - All city facts come from antwerpen.be pages read in December 2026. The assistant is told to answer only from that file and to say when it does not know.
-- Opening hours differ per counter and change over time, so the interface says "op afspraak" and links to the official overview instead of promising hours.
+- Opening hours differ per counter and change over time, so the rail links to the official overview. The hours were read from antwerpen.be in December 2026. Check them before you rely on them.
 - The official A logo is a registered EU trademark. The city typefaces (Antwerpen, Sun Antwerpen) are copyright protected. This demo uses neither: it has a typographic wordmark and the open font Commissioner.
 - The footer and the chat note say that this is a demo, not an official channel.
 
@@ -103,7 +104,7 @@ PORT="3000"
 NODE_ENV="development"
 
 OLLAMA_BASE_URL="http://127.0.0.1:11434"
-OLLAMA_MODEL="llama3.1"
+OLLAMA_MODEL="gemma3:4b"
 OLLAMA_TEMPERATURE="0.1"
 OLLAMA_MAX_TOKENS="900"
 OLLAMA_TIMEOUT_MS="300000"
@@ -121,7 +122,7 @@ LOG_LEVEL="info"
 LOG_PRETTY="false"
 ```
 
-All values are optional; `packages/server/config.ts` validates them with Zod and applies the defaults shown above. The default model is `tinyllama`, so set `OLLAMA_MODEL` when you use another model. Set `LOG_PRETTY="true"` for readable logs in development.
+All values are optional; `packages/server/config.ts` loads `.env`, validates the values with Zod and applies the defaults shown above. Set `OLLAMA_MODEL` to the model you want as the default. When that model is not installed, the server falls back to another installed model. Set `LOG_PRETTY="true"` for readable logs in development.
 
 ### Client (`packages/client/.env`)
 
@@ -134,7 +135,7 @@ Optional. It defaults to `/api`, so the Vite proxy handles dev requests. Set an 
 ## Development workflow
 
 1. Install deps: `bun install` (root).
-2. Start Ollama and pull a model: `ollama serve` and `ollama pull llama3.1`.
+2. Start Ollama and pull a model: `ollama serve` and `ollama pull gemma3:4b`.
 3. Start both apps: `bun run dev`.
    - Server: `http://localhost:3000`, with `/api/health` and `/api/chat`.
    - Client: `http://localhost:5173`, proxy to `/api`.
@@ -167,7 +168,8 @@ All packages were updated in December 2026.
 
 - **React Markdown error**: versions ≥9 disallow `className` on `<ReactMarkdown>`. Wrap it in a styled container (already in the code).
 - **No response from chat**: check the server logs and make sure Ollama is reachable.
-- **Ollama failures**: confirm the model exists (`ollama list`) and matches `OLLAMA_MODEL`.
+- **Ollama failures**: confirm the model exists (`ollama list`) and matches `OLLAMA_MODEL`. `GET /api/models` shows what the server sees.
+- **Slow first answer**: Ollama loads the model on the first request. The server keeps it loaded for 30 minutes.
 - **Proxy issues**: set `VITE_API_BASE_URL` to the full server URL or configure your proxy.
 
 ---

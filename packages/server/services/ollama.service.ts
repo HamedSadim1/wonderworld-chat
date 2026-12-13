@@ -65,7 +65,7 @@ export const resolveModel = async (requested?: string): Promise<string> => {
 
   if (!resolved) {
     throw new Error(
-      "No Ollama model is available. Pull one first, for example: ollama pull llama3.1"
+      "No Ollama model is available. Pull one first, for example: ollama pull gemma3:4b"
     );
   }
 
