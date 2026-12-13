@@ -21,6 +21,20 @@ export const NL = {
       "Een assistent over documenten, loketten, afval en meldingen in Antwerpen. De antwoorden komen uit de gegevens van antwerpen.be.",
     heroPrimary: "Stel je vraag",
     heroSecondary: "Bekijk de loketten",
+    heroNote:
+      "Geen account en geen tracking. Het taalmodel draait lokaal en leest alleen de stadsgegevens.",
+    heroTryLabel: "Probeer meteen",
+    heroChips: [
+      {
+        label: "eID aanvragen",
+        prompt: "Hoe vraag ik een identiteitskaart aan?",
+      },
+      { label: "Kids-ID prijs", prompt: "Wat kost een Kids-ID?" },
+      {
+        label: "Sluikstort melden",
+        prompt: "Hoe meld ik sluikstort in mijn straat?",
+      },
+    ],
     heroImageAlt:
       "Schermafbeelding van de stadsassistent met een antwoord over de identiteitskaart.",
     heroImageCaption:

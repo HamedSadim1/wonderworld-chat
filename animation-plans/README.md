@@ -46,7 +46,8 @@ in full in each plan, so no executor has to guess.
 - **The global reduced-motion reset** (`0.01ms`, `!important`) is a deliberate,
   standard approach. It stays; plan 004 only adds one exception for the marks.
 - **No scroll reveals or section entrances on the landing page**: correct for an
-  austere civic page. Nothing to fix.
+  austere civic page at the time of the audit. Changed later on request; see
+  "After the audit" below.
 - **No per-token animation while the answer streams**: correct. Motion on every
   token would be noise.
 - **Auto-scroll**: already uses `auto` while streaming and `smooth` otherwise, so
@@ -62,6 +63,17 @@ in full in each plan, so no executor has to guess.
    the most pressed control in the app and gives no touch feedback.
 4. **The view switch from landing to chat** is instant. A 120ms fade of the
    content area would soften the jump to a new page.
+
+## After the audit
+
+The landing page was redesigned after this audit, on request of the project
+owner:
+
+- `components/landing/Reveal.tsx` fades each section in once, 320ms, 10px rise,
+  with the same `cubic-bezier(0.23, 1, 0.32, 1)` curve. It skips the animation
+  and shows the content at once when the visitor asks for reduced motion.
+- The hero staggers in five blocks at 0, 70, 140, 210 and 280ms.
+- Section blocks, question cards and contact rows now carry Lucide icons.
 
 ## Plans and order
 

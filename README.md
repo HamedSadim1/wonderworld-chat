@@ -68,7 +68,7 @@ This is not an official City of Antwerp channel. The official A logo and the cit
   - `TypingIndicator.tsx`: red signal marks while the assistant works.
   - `ChatHeader.tsx`, `ConnectionStatusBadge.tsx`, `ErrorBanner.tsx`, `SuggestedPrompts.tsx`.
 - **Styling**: `src/index.css` defines the tokens (red `#C41230`, deep red, paper, ink, orange signal, green status), the `.prose-guide` markdown styling and the thin scrollbar. One font family, no dark theme.
-- **Motion**: one ease-out curve, `cubic-bezier(0.23, 1, 0.32, 1)`, at 150ms for small surfaces such as the model menu. Keyboard highlights and focus rings do not animate. The waiting marks have a static fallback under `prefers-reduced-motion`. The audit is in `animation-plans/`.
+- **Motion**: one ease-out curve, `cubic-bezier(0.23, 1, 0.32, 1)`, at 150ms for small surfaces such as the model menu. The landing fades each section in once (320ms) through `components/landing/Reveal.tsx`, and the hero staggers in five steps. Keyboard highlights and focus rings do not animate. Everything has a static fallback under `prefers-reduced-motion`. The audit is in `animation-plans/`.
 - **Config**:
   - `vite.config.ts`: alias `@ → src`, Tailwind plugin, `/api` proxy to `http://localhost:3000`.
   - `.env.example`: `VITE_API_BASE_URL` for builds with a separate API origin.
