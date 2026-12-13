@@ -86,7 +86,7 @@ export const NL = {
     ],
     districtsTitle: "Tien districten",
     districtsIntro:
-      "Antwerpen telt tien districten. Linkeroever is geen district: het hoort bij Antwerpen, postcode 2050.",
+      "Antwerpen telt tien districten, elk met een eigen postcode.",
     howTitle: "Zo werkt het",
     howIntro:
       "Een gesprek met een taalmodel dat alleen de stadsgegevens leest.",
