@@ -11,9 +11,12 @@ import template from "../prompts/chatbox.txt";
 import { logger } from "../lib/logger";
 import { config } from "../config";
 import { resolveModel } from "./ollama.service";
+import { withOpeningSummary } from "../lib/openings";
+import { selectContext } from "../lib/context";
 
 type InstructionsCache = {
-  text: string;
+  rules: string;
+  rawCityData: string;
   mtimeMs: number;
 };
 
@@ -36,18 +39,21 @@ const responseCache = new LRUCache<string, string>({
 
 const dataFilePath = path.join(__dirname, "..", "prompts", "StadAntwerpen.md");
 
-const getInstructions = async (): Promise<string> => {
+const getInstructions = async (): Promise<InstructionsCache> => {
   const stats = await fs.stat(dataFilePath);
 
   if (instructionsCache && instructionsCache.mtimeMs === stats.mtimeMs) {
-    return instructionsCache.text;
+    return instructionsCache;
   }
 
-  const cityInfo = await fs.readFile(dataFilePath, "utf-8");
-  const text = template.replace("{{cityInfo}}", cityInfo);
-  instructionsCache = { text, mtimeMs: stats.mtimeMs };
+  const rawCityData = await fs.readFile(dataFilePath, "utf-8");
+  instructionsCache = {
+    rules: template,
+    rawCityData,
+    mtimeMs: stats.mtimeMs,
+  };
   logger.info("Loaded the city data file");
-  return text;
+  return instructionsCache;
 };
 
 const formatDay = (offsetDays: number) =>
@@ -60,7 +66,11 @@ const formatDay = (offsetDays: number) =>
   }).format(new Date(Date.now() + offsetDays * 86_400_000));
 
 const getDateNote = () =>
-  `Vandaag is het ${formatDay(0)}. Morgen is het ${formatDay(1)}.`;
+  [
+    `Vandaag is het ${formatDay(0)}. Morgen is het ${formatDay(1)}.`,
+    "De samengevatte openingsuren hierboven noemen per loket de dag en het uur. Gebruik die lijst voor vragen over vandaag, morgen of overmorgen en noem de dag in je antwoord.",
+    'Voorbeeld: staat er bij "morgen, maandag" een loket met 8–16? Antwoord dan: "Ja, morgen is het loket open van 8 tot 16 uur." Staat het bij "gesloten"? Antwoord dan: "Nee, morgen is het loket gesloten."',
+  ].join("\n");
 
 const getCacheKey = (prompt: string, instructions: string) => {
   const version = createHash("sha1")
@@ -93,11 +103,18 @@ export const chatService = {
     model?: string
   ): Promise<void> {
     const instructions = await getInstructions();
+    // The day summary depends on today's date, so build it per request.
+    const cityInfo = withOpeningSummary(instructions.rawCityData);
+    const context = selectContext(cityInfo, prompt);
+    const systemPrompt = `${instructions.rules.replace(
+      "{{cityInfo}}",
+      context
+    )}\n\n${getDateNote()}`;
     const conversation = conversationRepository.getMessages(conversationId);
 
     const history = conversation.slice(-config.chat.maxHistoryMessages);
 
-    const cached = responseCache.get(getCacheKey(prompt, instructions));
+    const cached = responseCache.get(getCacheKey(prompt, systemPrompt));
     if (cached && history.length === 0) {
       logger.info({ prompt, conversationId }, "Cache hit for prompt");
       sendSSE(res, { chunk: cached });
@@ -106,11 +123,7 @@ export const chatService = {
       return;
     }
 
-    const payload = buildPayload(
-      `${instructions}\n\n${getDateNote()}`,
-      history,
-      prompt
-    );
+    const payload = buildPayload(systemPrompt, history, prompt);
     const modelName = await resolveModel(model);
 
     const ollamaBody = {
@@ -187,7 +200,7 @@ export const chatService = {
     ]);
 
     if (fullResponse.trim() && history.length === 0) {
-      responseCache.set(getCacheKey(prompt, instructions), fullResponse.trim());
+      responseCache.set(getCacheKey(prompt, systemPrompt), fullResponse.trim());
       logger.info({ prompt, conversationId }, "Cached response for prompt");
     }
 

@@ -8,6 +8,115 @@ export const NL = {
     madeBy: "Gemaakt door",
     portfolioLabel: "Portfolio",
     githubLabel: "GitHub",
+    skipToContent: "Naar de inhoud",
+    menuLabel: "Menu",
+  },
+  nav: {
+    start: "Start",
+    chat: "Gesprek",
+  },
+  landing: {
+    heroTitle: "Vraag het de stad",
+    heroBody:
+      "Een assistent over documenten, loketten, afval en meldingen in Antwerpen. De antwoorden komen uit de gegevens van antwerpen.be.",
+    heroPrimary: "Stel je vraag",
+    heroSecondary: "Bekijk de loketten",
+    heroImageAlt:
+      "Schermafbeelding van de stadsassistent met een antwoord over de identiteitskaart.",
+    heroImageCaption:
+      "Een echt antwoord over de identiteitskaart, met de prijs en de link naar antwerpen.be.",
+    factsTitle: "Wat je krijgt",
+    facts: [
+      {
+        title: "Een antwoord met een bron",
+        body: "Elk antwoord verwijst naar de pagina op antwerpen.be waar het vandaan komt.",
+      },
+      {
+        title: "Loket, adres en uren",
+        body: "Elf loketten met adres en openingsuren, ook voor vandaag en morgen.",
+      },
+      {
+        title: "Prijs en stappen",
+        body: "Wat een document kost, wat je meeneemt en waar je het afhaalt.",
+      },
+    ],
+    questionsTitle: "Dit kan je vragen",
+    questionsIntro:
+      "Kies een vraag. De assistent opent en zoekt het antwoord op.",
+    questions: [
+      "Hoe vraag ik een identiteitskaart aan?",
+      "Wat kost een Kids-ID?",
+      "Waar is het stadsloket in Borgerhout?",
+      "Is het loket in Linkeroever morgen open?",
+      "Hoe meld ik sluikstort in mijn straat?",
+      "Waar kan ik mijn adres wijzigen?",
+    ],
+    countersTitle: "Elf loketten",
+    countersIntro:
+      "Je mag in elk loket terecht voor bijna elke aanvraag, ook als je in een ander district woont. Elk loket werkt enkel op afspraak.",
+    countersNote:
+      "Regioloketten zijn op dinsdag en donderdag tot 20 u open en op zaterdagvoormiddag. Betaal met bankkaart of een betaalapp; cash kan alleen in loket Deurne.",
+    countersUnknown:
+      "Van Berchem en Borsbeek staan de uren niet op antwerpen.be. Bel 03 22 11 333 of kijk op antwerpen.be/loketten.",
+    countersLink: "Alle loketten en uren",
+    tableName: "Loket",
+    documentName: "Document",
+    priceLabel: "Prijs",
+    tableType: "Type",
+    tableAddress: "Adres",
+    tableHours: "Openingsuren",
+    documentsTitle: "Documenten en prijzen",
+    documentsIntro:
+      "Prijzen van antwerpen.be, december 2026. Ze kunnen wijzigen.",
+    documentsLink: "Alle prijzen",
+    stepsTitle: "Zo vraag je een document aan",
+    steps: [
+      {
+        title: "Maak een afspraak",
+        body: "Kies een loket en een tijdstip via antwerpen.be/producten. Een eID vraag je ten laatste drie weken voor de vervaldatum aan.",
+      },
+      {
+        title: "Kom persoonlijk langs",
+        body: "Breng je huidige document en je bankkaart of betaalapp mee. Je vingerafdruk wordt aan het loket genomen.",
+      },
+      {
+        title: "Haal je kaart af",
+        body: "Haal de kaart op in hetzelfde loket, binnen drie maanden, met je pincode en je oude kaart.",
+      },
+    ],
+    districtsTitle: "Tien districten",
+    districtsIntro:
+      "Antwerpen telt tien districten. Linkeroever is geen district: het hoort bij Antwerpen, postcode 2050.",
+    howTitle: "Zo werkt het",
+    howIntro:
+      "Een gesprek met een taalmodel dat alleen de stadsgegevens leest.",
+    howSteps: [
+      {
+        title: "Je typt een vraag",
+        body: "Over een document, een loket, afval of een melding.",
+      },
+      {
+        title: "Het model leest de stadsgegevens",
+        body: "Alleen het databestand telt. Staat iets er niet in, dan zegt de assistent dat.",
+      },
+      {
+        title: "Je krijgt een antwoord met een link",
+        body: "Het antwoord streamt meteen en noemt de bron op antwerpen.be.",
+      },
+    ],
+    techLine:
+      "React en TypeScript in de browser. Express op Bun op de server. Een lokaal model via Ollama, gestreamd met server-sent events.",
+    techLink: "Bekijk de code op GitHub",
+    sourcesTitle: "Bronnen en grenzen",
+    sources: [
+      "Alle gegevens komen van antwerpen.be, gelezen in december 2026.",
+      "Openingsuren veranderen. Controleer ze op antwerpen.be/loketten of bel 03 22 11 333.",
+      "Van Berchem en Borsbeek publiceert de stad geen uren. De assistent zegt dan dat hij ze niet heeft.",
+      "Dit is een demo en geen officieel kanaal van stad Antwerpen.",
+    ],
+    contactTitle: "Contact",
+    meldingenLabel: "Een melding maken",
+    productsLabel: "Een afspraak maken",
   },
   city: {
     districtsTitle: "Districten",

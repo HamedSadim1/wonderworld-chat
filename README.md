@@ -24,7 +24,8 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 
 - **Goal**: give residents and visitors short, correct answers about documents, city counters, waste, reports and contact, with a link to the official page.
 - **Stack**: Bun runtime, Express, Vite, React, TypeScript, Tailwind CSS v4, `react-hook-form`, `react-markdown`, Lucide icons and Fontsource.
-- **Highlights**: streaming answers, a red civic banner, a rail with the ten districts, their postal codes, and the eleven city counters with address and opening hours, markdown answers, typing audio feedback, and conversation memory keyed by `conversationId`.
+- **Highlights**: a landing page with the city facts and example questions, streaming answers, a red civic banner, a rail with the ten districts, their postal codes, and the eleven city counters with address and opening hours, markdown answers, typing audio feedback, and conversation memory keyed by `conversationId`.
+- **Routes**: `#/` is the landing page, `#/gesprek` is the chat. A link can open the chat with a question ready, for example `#/gesprek?q=Wat kost een Kids-ID%3F`. The app has no router, so it works on any static host.
 - **Assistant name**: Stadsassistent.
 
 ## Repository layout
@@ -56,6 +57,7 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 - **Entry points**:
   - `src/main.tsx`: imports the Commissioner font from Fontsource, then the stylesheet, and mounts `<App />`.
   - `src/App.tsx`: red banner with the wordmark, phone and site link, the district rail, the chat, and the footer with the demo notice.
+- **Landing page** (`src/components/landing/LandingPage.tsx`): the hero with a real screenshot, what the assistant does, six example questions that open the chat, the table of all eleven counters, the prices, the three steps for a document, the ten districts, how it works, and the sources.
 - **Key UI components** (`src/components/chat`):
   - `ChatBot.tsx`: state, audio cues, API calls and layout.
   - `ChatMessages.tsx`: markdown answers and the visitor's own message.
@@ -74,10 +76,12 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 - **Runtime**: Bun with Express 5, Zod validation and native `fetch`.
 - **Flow**:
   1. `index.ts` loads env vars, boots Express and mounts `routes.ts`.
-  2. `routes.ts` exposes `/api/health` and `/api/chat`.
+  2. `routes.ts` exposes `/api/health`, `/api/models` and `/api/chat`.
   3. `chat.controller.ts` validates the prompt and a UUID `conversationId`.
-  4. `chat.service.ts` loads the instructions, adds history and calls Ollama.
+  4. `chat.service.ts` loads the instructions, picks the sections the question needs, adds the date and calls Ollama.
   5. Answers are stored in the in-memory repository for the next turn.
+- **Small context**: `lib/context.ts` sends only the parts of the data file that the question needs, at most three sections plus the opening hours. A small model loses the right line in a long prompt, so less text gives better answers and faster replies. When no section matches, the server sends the whole file.
+- **Computed hours**: `lib/openings.ts` reads the weekly hours from the data file, then writes one line per counter and the state of every counter for today, tomorrow and the day after. The model gets the date and the open counters together, so it does not have to work out which weekday a date is.
 - **Prompts** (`prompts/`):
   - `chatbox.txt`: the assistant role and rules, with a `{{cityInfo}}` placeholder.
   - `StadAntwerpen.md`: the city data the assistant may use. Update this file when the city changes a service, link or phone number.
@@ -139,7 +143,7 @@ Optional. It defaults to `/api`, so the Vite proxy handles dev requests. Set an 
 3. Start both apps: `bun run dev`.
    - Server: `http://localhost:3000`, with `/api/health` and `/api/chat`.
    - Client: `http://localhost:5173`, proxy to `/api`.
-4. Open `http://localhost:5173` and ask a question, for example "Hoe vraag ik een identiteitskaart aan?".
+4. Open `http://localhost:5173` for the landing page, then choose "Stel je vraag" or a question. The chat is also at `http://localhost:5173/#/gesprek`.
 
 Run the apps separately if needed:
 

@@ -30,7 +30,12 @@ const getFriendlyErrorMessage = (error: unknown): string => {
   return error.message;
 };
 
-const ChatBot = () => {
+type ChatBotProps = {
+  initialPrompt?: string | null;
+  onPromptSent?: () => void;
+};
+
+const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isAssistantTyping, setIsAssistantTyping] = useState(false);
   const [error, setError] = useState<string>("");
@@ -306,6 +311,27 @@ const ChatBot = () => {
   const handleSuggestedPrompt = (prompt: string) => {
     void onSubmit({ prompt, model: selectedModel });
   };
+
+  const submitRef = useRef(onSubmit);
+  const autoSentRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    submitRef.current = onSubmit;
+  });
+
+  useEffect(() => {
+    if (!initialPrompt) {
+      autoSentRef.current = null;
+      return;
+    }
+
+    if (autoSentRef.current === initialPrompt) return;
+    autoSentRef.current = initialPrompt;
+
+    onPromptSent?.();
+    void submitRef.current({ prompt: initialPrompt, model: selectedModel });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPrompt]);
 
   const isEmpty = messages.length === 0 && !isAssistantTyping;
 

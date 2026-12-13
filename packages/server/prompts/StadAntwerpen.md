@@ -76,21 +76,102 @@ Antwerpen heeft elf loketten: vier regioloketten (Antwerpen-Harmonie, Deurne, Me
 
 De uren komen van antwerpen.be (december 2026). Ze kunnen wijzigen. Op zon- en feestdagen zijn de loketten gesloten.
 
-| Loket                       | Maandag  | Dinsdag  | Woensdag | Donderdag | Vrijdag  | Zaterdag |
-| --------------------------- | -------- | -------- | -------- | --------- | -------- | -------- |
-| Antwerpen-Harmonie          | 9–15     | 12–20    | 8–17     | 12–20     | 8–14     | 8–12     |
-| Deurne                      | 9–15     | 12–20    | 8–17     | 12–20     | 8–14     | 8–12     |
-| Merksem                     | 9–15     | 12–20    | 8–17     | 12–20     | 8–14     | 8–12     |
-| Wilrijk                     | 9–15     | 12–20    | 8–17     | 12–20     | 8–14     | 8–12     |
-| Antwerpen-Linkeroever       | 8–16     | gesloten | gesloten | 12–20     | gesloten | gesloten |
-| Berendrecht-Zandvliet-Lillo | gesloten | 8–16     | gesloten | 12–20     | gesloten | gesloten |
-| Borgerhout                  | gesloten | gesloten | 8–16     | 12–20     | gesloten | gesloten |
-| Ekeren                      | 8–16     | 12–20    | 8–16     | gesloten  | gesloten | gesloten |
-| Hoboken                     | 8–16     | gesloten | 8–16     | 12–20     | gesloten | gesloten |
+### Antwerpen-Harmonie (regioloket)
+
+- maandag: 9–15
+- dinsdag: 12–20
+- woensdag: 8–17
+- donderdag: 12–20
+- vrijdag: 8–14
+- zaterdag: 8–12
+- zondag: gesloten
+
+### Deurne (regioloket)
+
+- maandag: 9–15
+- dinsdag: 12–20
+- woensdag: 8–17
+- donderdag: 12–20
+- vrijdag: 8–14
+- zaterdag: 8–12
+- zondag: gesloten
+
+### Merksem (regioloket)
+
+- maandag: 9–15
+- dinsdag: 12–20
+- woensdag: 8–17
+- donderdag: 12–20
+- vrijdag: 8–14
+- zaterdag: 8–12
+- zondag: gesloten
+
+### Wilrijk (regioloket)
+
+- maandag: 9–15
+- dinsdag: 12–20
+- woensdag: 8–17
+- donderdag: 12–20
+- vrijdag: 8–14
+- zaterdag: 8–12
+- zondag: gesloten
+
+### Antwerpen-Linkeroever (stadsloket)
+
+- maandag: 8–16
+- dinsdag: gesloten
+- woensdag: gesloten
+- donderdag: 12–20
+- vrijdag: gesloten
+- zaterdag: gesloten
+- zondag: gesloten
+
+### Berendrecht-Zandvliet-Lillo (stadsloket, Bezali)
+
+- maandag: gesloten
+- dinsdag: 8–16
+- woensdag: gesloten
+- donderdag: 12–20
+- vrijdag: gesloten
+- zaterdag: gesloten
+- zondag: gesloten
+
+### Borgerhout (stadsloket)
+
+- maandag: gesloten
+- dinsdag: gesloten
+- woensdag: 8–16
+- donderdag: 12–20
+- vrijdag: gesloten
+- zaterdag: gesloten
+- zondag: gesloten
+
+### Ekeren (stadsloket)
+
+- maandag: 8–16
+- dinsdag: 12–20
+- woensdag: 8–16
+- donderdag: gesloten
+- vrijdag: gesloten
+- zaterdag: gesloten
+- zondag: gesloten
+
+### Hoboken (stadsloket)
+
+- maandag: 8–16
+- dinsdag: gesloten
+- woensdag: 8–16
+- donderdag: 12–20
+- vrijdag: gesloten
+- zaterdag: gesloten
+- zondag: gesloten
+
+- Loket Berchem en loket Borsbeek: van deze twee loketten staan de uren niet in deze gegevens.
 
 - De vier regioloketten zijn op maandag extra open voor eID van 8 tot 9 uur en van 15 tot 17 uur, en op dinsdag en donderdag van 8 tot 12 uur.
 - Loket Antwerpen-Linkeroever: zonder afspraak kan je er alleen terecht voor een sorteerpas (A-kaart). Er is een zelfbedieningsloket tijdens de openingsuren.
 - Van loket Berchem en loket Borsbeek staan de uren niet in deze gegevens. Zeg dat je die uren niet hebt en verwijs naar https://www.antwerpen.be/loketten of 03 22 11 333.
+- De dag staat altijd bij de uren: zoek de regel van die dag bij het juiste loket. Zeg nooit dat een loket gesloten is als er bij die dag een uur staat.
 - Het is vandaag niet nodig om te zeggen dat een loket open is als het die dag gesloten is. Zeg dan duidelijk dat het gesloten is.
 
 ## Documenten
