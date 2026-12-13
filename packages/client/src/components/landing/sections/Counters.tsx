@@ -1,6 +1,6 @@
 import { ExternalLink, Table, Td, Th, textLinkClass } from "@/components/ui";
 import { CITY } from "@/lib/constants";
-import { formatHours } from "@/lib/format";
+import { formatHours } from "@/lib/utils";
 import { NL } from "@/lib/locales/nl";
 import { Section, SectionHead } from "../parts";
 

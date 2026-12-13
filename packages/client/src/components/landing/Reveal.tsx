@@ -1,14 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { canAnimate } from "@/lib/utils";
 
 type RevealProps = {
   children: ReactNode;
   delay?: number;
 };
-
-const canAnimate = () =>
-  typeof window !== "undefined" &&
-  typeof IntersectionObserver !== "undefined" &&
-  !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Fades a block in once, when it first comes into view.

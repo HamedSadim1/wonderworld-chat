@@ -12,3 +12,12 @@ export const brusselsDate = (
   new Intl.DateTimeFormat(locale, { ...options, timeZone: TIME_ZONE }).format(
     date
   );
+
+/** A day relative to today, written out: "zondag 13 december 2026". */
+export const formatDayOffset = (offsetDays: number): string =>
+  brusselsDate(new Date(Date.now() + offsetDays * 86_400_000), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });

@@ -3,26 +3,14 @@ import { ChatBot } from "./components/chat";
 import { LandingPage } from "./components/landing";
 import { ExternalLink, textLinkClass } from "./components/ui";
 import { CITY, SITE } from "./lib/constants";
-import { formatHours } from "./lib/format";
+import {
+  focusChatTitle,
+  formatHours,
+  getPromptFromHash,
+  getView,
+  type View,
+} from "./lib/utils";
 import { NL } from "./lib/locales/nl";
-
-type View = "start" | "gesprek";
-
-const getView = (): View =>
-  window.location.hash.startsWith("#/gesprek") ? "gesprek" : "start";
-
-const getPromptFromHash = (): string | null => {
-  const query = window.location.hash.split("?")[1];
-  const value = new URLSearchParams(query ?? "").get("q")?.trim();
-  return value ? value : null;
-};
-
-/** Moves focus to the chat title so a screen reader announces the new view. */
-const focusChatTitle = () => {
-  requestAnimationFrame(() => {
-    document.getElementById("chat-title")?.focus();
-  });
-};
 
 const CityFacts = () => {
   return (

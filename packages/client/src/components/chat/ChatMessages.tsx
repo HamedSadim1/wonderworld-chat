@@ -1,20 +1,14 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Check, Copy } from "lucide-react";
-import { APP, SITE, TIMING } from "@/lib/constants";
+import { SITE, TIMING } from "@/lib/constants";
 import { NL } from "@/lib/locales/nl";
+import { formatTime } from "@/lib/utils";
 import type { Message } from "@/types/chat";
 
 interface ChatMessagesProps {
   messages: Message[];
 }
-
-const timeFormatter = new Intl.DateTimeFormat(APP.locale, {
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-const formatTime = (date?: Date) => (date ? timeFormatter.format(date) : "");
 
 type RowProps = {
   message: Message;

@@ -1,26 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { API } from "@/lib/constants";
-import { NL } from "@/lib/locales/nl";
 import { notificationAudio, playAudioSafe, popAudio } from "@/lib/audio";
+import { getFriendlyErrorMessage } from "@/lib/utils";
 import type { ChatFormData, Message } from "@/types/chat";
-
-const getFriendlyErrorMessage = (error: unknown): string => {
-  if (!(error instanceof Error)) {
-    return NL.chat.errorMessage;
-  }
-
-  const message = error.message.toLowerCase();
-
-  if (message.includes("ollama") && message.includes("timed out")) {
-    return NL.chat.ollamaTimeoutError;
-  }
-
-  if (message.includes("ollama") && message.includes("failed to connect")) {
-    return NL.chat.ollamaConnectionError;
-  }
-
-  return error.message;
-};
 
 type SubmitOptions = {
   appendUserMessage?: boolean;

@@ -13,7 +13,7 @@ import { config } from "../config";
 import { resolveModel } from "./ollama.service";
 import { withOpeningSummary } from "../lib/openings";
 import { selectContext } from "../lib/context";
-import { brusselsDate } from "../lib/dates";
+import { formatDayOffset } from "../lib/dates";
 import { sendEvent } from "../lib/sse";
 
 type InstructionsCache = {
@@ -61,17 +61,9 @@ const getInstructions = async (): Promise<InstructionsCache> => {
   return instructionsCache;
 };
 
-const formatDay = (offsetDays: number) =>
-  brusselsDate(new Date(Date.now() + offsetDays * 86_400_000), {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-
 const getDateNote = () =>
   [
-    `Vandaag is het ${formatDay(0)}. Morgen is het ${formatDay(1)}.`,
+    `Vandaag is het ${formatDayOffset(0)}. Morgen is het ${formatDayOffset(1)}.`,
     "De samengevatte openingsuren hierboven noemen per loket de dag en het uur. Gebruik die lijst voor vragen over vandaag, morgen of overmorgen en noem de dag in je antwoord.",
     'Voorbeeld: staat er bij "morgen, maandag" een loket met 8–16? Antwoord dan: "Ja, morgen is het loket open van 8 tot 16 uur." Staat het bij "gesloten"? Antwoord dan: "Nee, morgen is het loket gesloten."',
   ].join("\n");

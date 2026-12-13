@@ -1,3 +1,5 @@
+import { fold, words } from "./text";
+
 type Section = {
   title: string;
   body: string;
@@ -96,17 +98,6 @@ const ALIASES: Record<string, string[]> = {
   vuilnis: ["afval", "container"],
 };
 
-const fold = (text: string) =>
-  text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-
-const words = (text: string) =>
-  fold(text)
-    .split(/[^a-z0-9-]+/)
-    .filter((word) => word.length >= 3 && !STOPWORDS.has(word));
-
 const splitSections = (markdown: string): Section[] => {
   const sections: Section[] = [];
   let current: Section | null = null;
@@ -157,7 +148,7 @@ export const selectContext = (
   const sections = splitSections(markdown);
   if (sections.length === 0) return markdown;
 
-  const baseTerms = words(prompt);
+  const baseTerms = words(prompt, STOPWORDS);
   const terms = [
     ...baseTerms,
     ...baseTerms.flatMap((term) => ALIASES[term] ?? []),
