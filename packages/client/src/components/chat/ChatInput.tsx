@@ -73,8 +73,14 @@ const ChatInput = ({
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
+
     textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(textarea.scrollHeight, TIMING.textareaMaxHeight)}px`;
+    const next = Math.min(textarea.scrollHeight, TIMING.textareaMaxHeight);
+
+    // The chat starts hidden while the landing page is open, and a hidden
+    // field reports 0. Keep the browser's own height then, so the visitor
+    // still sees a field to type in after picking a question.
+    textarea.style.height = next > 0 ? `${next}px` : "";
   }, [promptValue]);
 
   useEffect(() => {
