@@ -1,4 +1,6 @@
 export { default as ChatBot } from "./ChatBot";
+export * from "./AccountMenu";
+export * from "./ExportButton";
 export * from "./ChatFooter";
 export * from "./ChatHeader";
 export * from "./ChatInput";

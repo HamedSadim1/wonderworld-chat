@@ -1,17 +1,38 @@
 import dotenv from "dotenv";
 import express from "express";
-import { API_ROUTES } from "@shared";
-import router from "./routes";
-import { chatRateLimiter } from "./middleware/rateLimiter";
-import { correlationIdMiddleware } from "./middleware/correlationId";
-import { logger } from "./lib/logger";
-import { config } from "./config";
+import { API_ROUTES } from "../shared/index.js";
+import router from "./routes.js";
+import { chatRateLimiter } from "./middleware/rateLimiter.js";
+import { correlationIdMiddleware } from "./middleware/correlationId.js";
+import { logger } from "./lib/logger.js";
+import { config } from "./config.js";
 
 dotenv.config();
 
 const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "10kb" }));
+
+// The client may live on another domain, for example on Vercel while the API
+// runs as its own project. An empty value keeps the calls same-origin.
+const clientOrigin = process.env.CLIENT_ORIGIN?.trim();
+
+if (clientOrigin) {
+  app.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", clientOrigin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+
+    if (req.method === "OPTIONS") {
+      res.status(204).end();
+      return;
+    }
+
+    next();
+  });
+}
+
 app.use(correlationIdMiddleware);
 app.use(API_ROUTES.chat, chatRateLimiter);
 
@@ -35,6 +56,11 @@ app.use((req, res, next) => {
 
 app.use(router);
 
-app.listen(config.port, () => {
-  logger.info({ port: config.port }, "Server started");
-});
+// Vercel needs the app itself; only a local server listens on a port.
+if (!process.env.VERCEL) {
+  app.listen(config.port, () => {
+    logger.info({ port: config.port }, "Server started");
+  });
+}
+
+export default app;

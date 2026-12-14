@@ -7,6 +7,7 @@ import { SuggestedPrompts } from "./SuggestedPrompts";
 import { ChatFooter } from "./ChatFooter";
 import { useChatStream } from "./hooks/use-chat-stream";
 import { useConnectionStatus } from "./hooks/use-connection-status";
+import { useLiveTranscript } from "./hooks/use-live-transcript";
 import { useModels } from "./hooks/use-models";
 import { useScrollFollow } from "./hooks/use-scroll-follow";
 import { CHAT } from "@/lib/constants";
@@ -21,8 +22,22 @@ type ChatBotProps = {
 const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
   const connectionStatus = useConnectionStatus();
   const { models, selectedModel, setSelectedModel } = useModels();
-  const { messages, isAssistantTyping, isStreaming, error, submit, retry } =
-    useChatStream();
+  const {
+    messages,
+    isAssistantTyping,
+    isStreaming,
+    error,
+    submit,
+    retry,
+    conversationId,
+    appendStoredMessages,
+  } = useChatStream();
+
+  const isLive = useLiveTranscript({
+    conversationId,
+    active: messages.length > 0 && !isAssistantTyping,
+    onRows: appendStoredMessages,
+  });
   const { containerRef, followNewContent } = useScrollFollow({
     messages,
     isAssistantTyping,
@@ -61,7 +76,12 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
 
   return (
     <div className="flex h-[calc(100dvh-12rem)] min-h-[26rem] flex-col overflow-hidden rounded-panel border border-hairline bg-sheet lg:h-[calc(100dvh-14.5rem)]">
-      <ChatHeader status={connectionStatus} />
+      <ChatHeader
+        status={connectionStatus}
+        conversationId={conversationId}
+        canExport={messages.length > 0}
+        isLive={isLive}
+      />
 
       <div
         ref={containerRef}

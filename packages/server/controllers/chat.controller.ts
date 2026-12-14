@@ -1,9 +1,10 @@
 import type { Request, Response } from "express";
 import z from "zod";
-import { PROMPT_LIMITS } from "@shared";
-import { chatService } from "../services/chat.service";
-import { logger } from "../lib/logger";
-import { sendEvent } from "../lib/sse";
+import { PROMPT_LIMITS } from "../../shared/index.js";
+import { chatService } from "../services/chat.service.js";
+import { readUserId } from "../middleware/auth.js";
+import { logger } from "../lib/logger.js";
+import { sendEvent } from "../lib/sse.js";
 
 const chatSchema = z.object({
   prompt: z
@@ -32,7 +33,9 @@ export const chatController = {
     res.setHeader("Connection", "keep-alive");
 
     try {
-      await chatService.sendMessage(prompt, conversationId, res, model);
+      // A signed-in visitor gets their conversation tied to their Neon Auth id.
+      const userId = await readUserId(req);
+      await chatService.sendMessage(prompt, conversationId, res, model, userId);
     } catch (error) {
       logger.error(
         { error, promptLength: prompt.length, conversationId, model },

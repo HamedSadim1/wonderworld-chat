@@ -35,3 +35,11 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # Temporary browser scripts and profiles
 .tmp-shots/
+
+.vercel
+.env
+.env.*
+!.env.example
+.neon
+.tmp-*.log
+.freebuff/

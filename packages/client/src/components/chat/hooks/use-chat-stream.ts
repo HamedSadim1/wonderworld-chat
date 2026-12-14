@@ -2,7 +2,26 @@ import { useCallback, useRef, useState } from "react";
 import { API } from "@/lib/constants";
 import { notificationAudio, playAudioSafe, popAudio } from "@/lib/audio";
 import { getFriendlyErrorMessage } from "@/lib/utils";
+import { getAuthHeaders } from "@/lib/neon";
 import type { ChatFormData, Message } from "@/types/chat";
+
+const CONVERSATION_KEY = "stad-antwerpen-conversation";
+
+/**
+ * One conversation per browser, shared by every tab, so a second tab can
+ * follow the stored transcript through Neon Realtime.
+ */
+const getConversationId = (): string => {
+  try {
+    const stored = window.localStorage.getItem(CONVERSATION_KEY);
+    if (stored) return stored;
+    const created = crypto.randomUUID();
+    window.localStorage.setItem(CONVERSATION_KEY, created);
+    return created;
+  } catch {
+    return crypto.randomUUID();
+  }
+};
 
 type SubmitOptions = {
   appendUserMessage?: boolean;
@@ -19,7 +38,7 @@ export const useChatStream = () => {
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState("");
 
-  const conversationId = useRef(crypto.randomUUID()).current;
+  const [conversationId] = useState(getConversationId);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const submit = useCallback(
@@ -44,7 +63,11 @@ export const useChatStream = () => {
 
         const response = await fetch(`${API.baseUrl}${API.chatEndpoint}`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            // A signed-in visitor sends a JWT, so the server stores their id.
+            ...(await getAuthHeaders()),
+          },
           body: JSON.stringify({ prompt, conversationId, model }),
           signal: abortControllerRef.current.signal,
         });
@@ -171,5 +194,37 @@ export const useChatStream = () => {
     [messages, submit]
   );
 
-  return { messages, isAssistantTyping, isStreaming, error, submit, retry };
+  /**
+   * Add rows that another tab stored. Rows this tab already shows are skipped,
+   * so the live stream never duplicates its own transcript.
+   */
+  const appendStoredMessages = useCallback(
+    (rows: { role: string; content: string; created_at: string }[]) => {
+      const known = new Set(
+        messages.map((message) => `${message.role}:${message.content.trim()}`)
+      );
+      const extra = rows
+        .filter((row) => row.role === "user" || row.role === "assistant")
+        .filter((row) => !known.has(`${row.role}:${row.content.trim()}`))
+        .map((row) => ({
+          role: row.role as Message["role"],
+          content: row.content,
+          timestamp: new Date(row.created_at),
+        }));
+
+      if (extra.length > 0) setMessages((prev) => [...prev, ...extra]);
+    },
+    [messages]
+  );
+
+  return {
+    messages,
+    isAssistantTyping,
+    isStreaming,
+    error,
+    submit,
+    retry,
+    conversationId,
+    appendStoredMessages,
+  };
 };

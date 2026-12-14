@@ -14,6 +14,7 @@
   },
   "scripts": {
     "dev": "bun run index.ts",
+    "build": "cd packages/client && bun run build",
     "format": "prettier --write .",
     "prepare": "husky",
     "typecheck": "cd packages/client && bunx tsc -b && cd ../server && bunx tsc --noEmit"
@@ -23,5 +24,9 @@
   },
   "workspaces": [
     "packages/*"
-  ]
+  ],
+  "dependencies": {
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23"
+  }
 }

@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import { existsSync } from "fs";
 import fs from "fs/promises";
 import path from "path";
 import { LRUCache } from "lru-cache";
@@ -6,15 +7,15 @@ import type { Response } from "express";
 import {
   conversationRepository,
   type ConversationMessage,
-} from "../repositories/conversation.repository";
-import template from "../prompts/chatbox.txt";
-import { logger } from "../lib/logger";
-import { config } from "../config";
-import { resolveModel } from "./ollama.service";
-import { withOpeningSummary } from "../lib/openings";
-import { selectContext } from "../lib/context";
-import { formatDayOffset } from "../lib/dates";
-import { sendEvent } from "../lib/sse";
+} from "../repositories/conversation.repository.js";
+import { CHAT_RULES } from "../prompts/chatbox.js";
+import { logger } from "../lib/logger.js";
+import { config } from "../config.js";
+import { withOpeningSummary } from "../lib/openings.js";
+import { selectContext } from "../lib/context.js";
+import { formatDayOffset } from "../lib/dates.js";
+import { sendEvent } from "../lib/sse.js";
+import { resolveModel, streamAnswer } from "./model.service.js";
 
 type InstructionsCache = {
   rules: string;
@@ -23,15 +24,6 @@ type InstructionsCache = {
 };
 
 let instructionsCache: InstructionsCache | null = null;
-
-interface OllamaChunk {
-  message?: {
-    role?: string;
-    content?: string;
-  };
-  done?: boolean;
-  error?: string;
-}
 
 /** Split an answer into pieces that keep their whitespace, so markdown stays intact. */
 const toStreamParts = (text: string) => text.match(/\S+\s*/g) ?? [];
@@ -42,7 +34,15 @@ const responseCache = new LRUCache<string, string>({
   updateAgeOnGet: true,
 });
 
-const dataFilePath = path.join(__dirname, "..", "prompts", "StadAntwerpen.md");
+// Locally the server runs from its own folder; on Vercel the function runs
+// from the repository root.
+const dataFileCandidates = [
+  path.join(process.cwd(), "prompts", "StadAntwerpen.md"),
+  path.join(process.cwd(), "packages", "server", "prompts", "StadAntwerpen.md"),
+];
+
+const dataFilePath =
+  dataFileCandidates.find((file) => existsSync(file)) ?? dataFileCandidates[0]!;
 
 const getInstructions = async (): Promise<InstructionsCache> => {
   const stats = await fs.stat(dataFilePath);
@@ -53,7 +53,7 @@ const getInstructions = async (): Promise<InstructionsCache> => {
 
   const rawCityData = await fs.readFile(dataFilePath, "utf-8");
   instructionsCache = {
-    rules: template,
+    rules: CHAT_RULES,
     rawCityData,
     mtimeMs: stats.mtimeMs,
   };
@@ -91,7 +91,8 @@ export const chatService = {
     prompt: string,
     conversationId: string,
     res: Response,
-    model?: string
+    model?: string,
+    userId?: string | null
   ): Promise<void> {
     const instructions = await getInstructions();
     // The day summary depends on today's date, so build it per request.
@@ -101,7 +102,8 @@ export const chatService = {
       "{{cityInfo}}",
       context
     )}\n\n${getDateNote()}`;
-    const conversation = conversationRepository.getMessages(conversationId);
+    const conversation =
+      await conversationRepository.getMessages(conversationId);
 
     const history = conversation.slice(-config.chat.maxHistoryMessages);
 
@@ -117,6 +119,17 @@ export const chatService = {
         await new Promise((resolve) => setTimeout(resolve, 12));
       }
 
+      // A replayed answer is still part of the conversation, so store it too.
+      await conversationRepository.setMessages(
+        conversationId,
+        [
+          ...history,
+          { role: "user", content: prompt },
+          { role: "assistant", content: cached },
+        ],
+        userId
+      );
+
       if (!res.writableEnded) {
         sendEvent(res, { done: true });
         res.end();
@@ -126,22 +139,6 @@ export const chatService = {
 
     const payload = buildPayload(systemPrompt, history, prompt);
     const modelName = await resolveModel(model);
-
-    const ollamaBody = {
-      model: modelName,
-      messages: payload,
-      stream: true,
-      // Keep the model in memory between questions; loading a large model
-      // takes minutes on a laptop.
-      keep_alive: "30m",
-      options: {
-        temperature: config.ollama.temperature,
-        num_predict: config.ollama.maxTokens,
-        // The city data file is large; 4096 tokens leaves too little room
-        // for a full answer and cuts lists off.
-        num_ctx: 8192,
-      },
-    };
 
     // Stop the generation when the visitor closes the page or asks a new
     // question. Without this, an aborted request keeps the model busy and the
@@ -163,94 +160,19 @@ export const chatService = {
       res.off("close", onClientGone);
     };
 
-    let ollamaResponse: globalThis.Response;
+    let fullResponse = "";
+
     try {
-      ollamaResponse = await fetch(`${config.ollama.baseUrl}/api/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Connection: "close",
-        },
-        body: JSON.stringify(ollamaBody),
+      await streamAnswer({
+        messages: payload,
+        model: modelName,
         signal: controller.signal,
+        onChunk: (chunk) => {
+          fullResponse += chunk;
+          if (!res.writableEnded) sendEvent(res, { chunk });
+        },
       });
     } catch (error) {
-      cleanup();
-
-      if (controller.signal.aborted && !timedOut) {
-        logger.info(
-          { conversationId },
-          "Client left before the answer started"
-        );
-        return;
-      }
-
-      const message = timedOut
-        ? `Ollama timed out after ${config.ollama.timeoutMs}ms at ${config.ollama.baseUrl}. Make sure Ollama is running and the model "${modelName}" is available.`
-        : `Failed to connect to Ollama at ${config.ollama.baseUrl}. Make sure Ollama is running.`;
-      logger.error({ error, baseUrl: config.ollama.baseUrl }, message);
-      throw new Error(message);
-    }
-
-    if (!ollamaResponse.ok) {
-      const errorText = await ollamaResponse.text();
-      const error = new Error(
-        `Ollama request failed (${ollamaResponse.status} ${ollamaResponse.statusText}): ${errorText}`
-      );
-      logger.error(error, "Ollama request failed");
-      throw error;
-    }
-
-    // Forward every piece of the answer as soon as Ollama writes it, so the
-    // client can show the answer word by word.
-    const reader = ollamaResponse.body?.getReader();
-    if (!reader) {
-      logger.warn("Ollama returned a response without a body");
-      sendEvent(res, { error: "Ollama returned an empty response" });
-      res.end();
-      return;
-    }
-
-    let fullResponse = "";
-    const decoder = new TextDecoder();
-    let lineBuffer = "";
-
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        lineBuffer += decoder.decode(value, { stream: true });
-        const lines = lineBuffer.split("\n");
-        lineBuffer = lines.pop() ?? "";
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed) continue;
-
-          let chunk: OllamaChunk;
-          try {
-            chunk = JSON.parse(trimmed) as OllamaChunk;
-          } catch (parseError) {
-            logger.warn(
-              { parseError },
-              "Skipped a line from the Ollama stream"
-            );
-            continue;
-          }
-
-          if (chunk.error) {
-            throw new Error(`Ollama error: ${chunk.error}`);
-          }
-
-          const content = chunk.message?.content ?? "";
-          if (!content) continue;
-
-          fullResponse += content;
-          if (!res.writableEnded) sendEvent(res, { chunk: content });
-        }
-      }
-    } catch (streamError) {
       cleanup();
 
       if (controller.signal.aborted && !timedOut) {
@@ -262,14 +184,15 @@ export const chatService = {
         return;
       }
 
-      logger.error({ streamError }, "Streaming from Ollama failed");
+      const message = timedOut
+        ? `The model did not answer within ${config.ollama.timeoutMs}ms.`
+        : error instanceof Error
+          ? error.message
+          : "The answer stopped early";
+      logger.error({ error }, "Streaming the answer failed");
+
       if (!res.writableEnded) {
-        sendEvent(res, {
-          error:
-            streamError instanceof Error
-              ? streamError.message
-              : "The answer stopped early",
-        });
+        sendEvent(res, { error: message });
         res.end();
       }
       return;
@@ -282,11 +205,11 @@ export const chatService = {
       content: fullResponse.trim(),
     };
 
-    conversationRepository.setMessages(conversationId, [
-      ...history,
-      { role: "user", content: prompt },
-      assistantMessage,
-    ]);
+    await conversationRepository.setMessages(
+      conversationId,
+      [...history, { role: "user", content: prompt }, assistantMessage],
+      userId
+    );
 
     if (fullResponse.trim() && history.length === 0) {
       responseCache.set(getCacheKey(prompt, systemPrompt), fullResponse.trim());

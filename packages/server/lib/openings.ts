@@ -1,4 +1,4 @@
-import { brusselsDate } from "./dates";
+import { brusselsDate } from "./dates.js";
 
 const WEEKDAYS = [
   "zondag",

@@ -1,6 +1,6 @@
 import rateLimit from "express-rate-limit";
-import { logger } from "../lib/logger";
-import { config } from "../config";
+import { logger } from "../lib/logger.js";
+import { config } from "../config.js";
 
 export const chatRateLimiter = rateLimit({
   windowMs: config.rateLimit.windowMs,

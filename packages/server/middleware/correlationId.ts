@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { runWithCorrelationId } from "../lib/logger";
+import { runWithCorrelationId } from "../lib/logger.js";
 
 const CORRELATION_ID_HEADER = "x-correlation-id";
 

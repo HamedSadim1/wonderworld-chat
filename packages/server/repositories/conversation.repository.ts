@@ -1,5 +1,6 @@
 import { LRUCache } from "lru-cache";
-import { config } from "../config";
+import { config } from "../config.js";
+import { ensureSchema, getPool, isDatabaseEnabled } from "../db/client.js";
 
 export type ConversationMessage = {
   role: "system" | "user" | "assistant";
@@ -7,29 +8,112 @@ export type ConversationMessage = {
 };
 
 export interface ConversationRepository {
-  getMessages(conversationId: string): ConversationMessage[];
-  setMessages(conversationId: string, messages: ConversationMessage[]): void;
-  reset(conversationId: string): void;
+  getMessages(conversationId: string): Promise<ConversationMessage[]>;
+  setMessages(
+    conversationId: string,
+    messages: ConversationMessage[],
+    userId?: string | null
+  ): Promise<void>;
+  reset(conversationId: string): Promise<void>;
 }
 
+const trim = (messages: ConversationMessage[]): ConversationMessage[] =>
+  messages.slice(-config.chat.maxStoredMessages);
+
+/** Used when no database URL is set, for example during a quick local run. */
 class InMemoryConversationRepository implements ConversationRepository {
   private conversations = new LRUCache<string, ConversationMessage[]>({
     max: config.chat.maxConversations,
   });
 
-  getMessages(conversationId: string): ConversationMessage[] {
+  async getMessages(conversationId: string): Promise<ConversationMessage[]> {
     return this.conversations.get(conversationId) ?? [];
   }
 
-  setMessages(conversationId: string, messages: ConversationMessage[]) {
-    const trimmed = messages.slice(-config.chat.maxStoredMessages);
-    this.conversations.set(conversationId, trimmed);
+  async setMessages(
+    conversationId: string,
+    messages: ConversationMessage[]
+  ): Promise<void> {
+    this.conversations.set(conversationId, trim(messages));
   }
 
-  reset(conversationId: string) {
+  async reset(conversationId: string): Promise<void> {
     this.conversations.delete(conversationId);
   }
 }
 
+/**
+ * Conversations in Neon Postgres, so the history survives a cold start and a
+ * second instance. One row per conversation, one row per message.
+ */
+class PostgresConversationRepository implements ConversationRepository {
+  async getMessages(conversationId: string): Promise<ConversationMessage[]> {
+    await ensureSchema();
+    const result = await getPool().query<{
+      role: ConversationMessage["role"];
+      content: string;
+    }>(
+      `SELECT role, content FROM (
+         SELECT role, content, id FROM messages
+         WHERE conversation_id = $1
+         ORDER BY id DESC
+         LIMIT $2
+       ) AS recent
+       ORDER BY id ASC`,
+      [conversationId, config.chat.maxStoredMessages]
+    );
+    return result.rows;
+  }
+
+  async setMessages(
+    conversationId: string,
+    messages: ConversationMessage[],
+    userId?: string | null
+  ): Promise<void> {
+    await ensureSchema();
+    const kept = trim(messages);
+    const client = await getPool().connect();
+
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        `INSERT INTO conversations (id, user_id)
+         VALUES ($1, $2)
+         ON CONFLICT (id) DO UPDATE
+           SET user_id = COALESCE(EXCLUDED.user_id, conversations.user_id),
+               updated_at = now()`,
+        [conversationId, userId ?? null]
+      );
+      await client.query("DELETE FROM messages WHERE conversation_id = $1", [
+        conversationId,
+      ]);
+
+      for (const message of kept) {
+        await client.query(
+          "INSERT INTO messages (conversation_id, role, content) VALUES ($1, $2, $3)",
+          [conversationId, message.role, message.content]
+        );
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async reset(conversationId: string): Promise<void> {
+    await ensureSchema();
+    await getPool().query("DELETE FROM conversations WHERE id = $1", [
+      conversationId,
+    ]);
+  }
+}
+
 export const conversationRepository: ConversationRepository =
-  new InMemoryConversationRepository();
+  isDatabaseEnabled()
+    ? new PostgresConversationRepository()
+    : new InMemoryConversationRepository();
+
+export const conversationStorage = isDatabaseEnabled() ? "postgres" : "memory";

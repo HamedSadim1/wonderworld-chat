@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "cd packages/client && bun run build",
+  "outputDirectory": "packages/client/dist",
+  "functions": {
+    "api/[...slug].ts": {
+      "maxDuration": 300,
+      "includeFiles": "packages/server/prompts/**"
+    }
+  }
+}

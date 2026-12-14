@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "async_hooks";
 import path from "path";
 import pino from "pino";
-import { config } from "../config";
+import { config } from "../config.js";
 
 const isPrettyEnabled =
   config.nodeEnv === "development" || config.logging.pretty;
@@ -14,27 +14,42 @@ const logFilePath = path.join(
   `server-${process.pid}.log`
 );
 
-const transport = pino.transport({
-  targets: [
-    {
-      target: "pino-pretty",
-      level: config.logging.level,
-      options: {
-        colorize: true,
-        translateTime: "SYS:standard",
-        ignore: "pid,hostname",
-      },
-    },
-    {
-      target: "pino/file",
-      level: config.logging.level,
-      options: {
-        destination: logFilePath,
-        mkdir: true,
-      },
-    },
-  ],
-});
+// Vercel keeps a read-only file system and a short-lived process, so the log
+// goes to stdout there and no file transport is started.
+const isServerless = Boolean(process.env.VERCEL);
+
+const transport = isServerless
+  ? null
+  : pino.transport({
+      targets: [
+        {
+          target: "pino-pretty",
+          level: config.logging.level,
+          options: {
+            colorize: true,
+            translateTime: "SYS:standard",
+            ignore: "pid,hostname",
+          },
+        },
+        {
+          target: "pino/file",
+          level: config.logging.level,
+          options: {
+            destination: logFilePath,
+            mkdir: true,
+          },
+        },
+      ],
+    });
+
+const stream = isServerless
+  ? null
+  : isPrettyEnabled
+    ? transport
+    : pino.transport({
+        target: "pino/file",
+        options: { destination: logFilePath, mkdir: true },
+      });
 
 export const logger = pino(
   {
@@ -44,12 +59,7 @@ export const logger = pino(
       return correlationId ? { correlationId } : {};
     },
   },
-  isPrettyEnabled
-    ? transport
-    : pino.transport({
-        target: "pino/file",
-        options: { destination: logFilePath, mkdir: true },
-      })
+  stream ?? undefined
 );
 
 export const runWithCorrelationId = <T>(

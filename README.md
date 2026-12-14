@@ -96,7 +96,8 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 - **Opening hours**: the data file and the rail have the weekly hours of nine counters. The server turns them into a short line per counter plus the open counters for today, tomorrow and the day after, and puts that at the end of the prompt. A closed day is called closed. Berchem and Borsbeek publish no hours on antwerpen.be; for those two the assistant says that it does not have the hours.
 - **Default model**: `gemma3:4b`. On a CPU it answers in seconds; `gemma3:12b` gives slightly richer answers but can pass the 5-minute timeout on a long question. The model menu lets the user switch. Answers are capped at 900 tokens, enough for a list of all counters.
 - **Speed**: the server keeps the model loaded for 30 minutes (`keep_alive`). The first question after a long pause can still take a few minutes on a laptop, because Ollama has to load the model.
-- **State store** (`repositories/conversation.repository.ts`): in-memory. Use Redis or Postgres in production.
+- **State store** (`repositories/conversation.repository.ts`): Neon Postgres when `DATABASE_URL` is set, otherwise memory. The first call creates the `conversations` and `messages` tables.
+- **Neon services**: `db/client.ts` holds the `pg` pool. `services/storage.service.ts` writes transcripts to the branch bucket. `services/realtime.service.ts` seals a live query. `services/neon-function.service.ts` calls the deployed `hello` function. `middleware/auth.ts` checks a Neon Auth session token against the branch JWKS. `services/model.service.ts` speaks the OpenAI shape, so `LLM_PROVIDER="neon"` points it at the AI Gateway.
 
 ## Data and legal notes
 
@@ -119,6 +120,31 @@ OLLAMA_TEMPERATURE="0.1"
 OLLAMA_MAX_TOKENS="900"
 OLLAMA_TIMEOUT_MS="300000"
 
+# A hosted OpenAI-compatible API instead of Ollama. Needed on Vercel.
+# "neon" sends the prompts to the Neon AI Gateway instead.
+LLM_PROVIDER="ollama"
+LLM_BASE_URL="https://text.pollinations.ai/openai"
+LLM_MODEL="openai-fast"
+LLM_API_KEY=""
+CLIENT_ORIGIN=""
+
+# Neon services. `neon deploy` writes these values into .env.
+DATABASE_URL="postgresql://..."
+DATABASE_URL_UNPOOLED="postgresql://..."
+NEON_AUTH_BASE_URL=""
+NEON_AUTH_JWKS_URL=""
+NEON_AI_GATEWAY_BASE_URL=""
+NEON_AI_GATEWAY_TOKEN=""
+NEON_BRANCH_ID=""
+NEON_FUNCTION_HOST_SUFFIX=""
+NEON_REALTIME_URL=""
+NEON_REALTIME_SECRET=""
+AWS_ACCESS_KEY_ID=""
+AWS_SECRET_ACCESS_KEY=""
+AWS_ENDPOINT_URL_S3=""
+AWS_REGION=""
+NEON_STORAGE_BUCKET="uploads"
+
 MAX_HISTORY_MESSAGES="10"
 MAX_STORED_MESSAGES="50"
 MAX_CONVERSATIONS="1000"
@@ -132,12 +158,15 @@ LOG_LEVEL="info"
 LOG_PRETTY="false"
 ```
 
-All values are optional; `packages/server/config.ts` loads `.env`, validates the values with Zod and applies the defaults shown above. Set `OLLAMA_MODEL` to the model you want as the default. When that model is not installed, the server falls back to another installed model. Set `LOG_PRETTY="true"` for readable logs in development.
+All values are optional; `packages/server/config.ts` loads `.env`, validates the values with Zod and applies the defaults shown above. Set `LLM_PROVIDER="openai"` to use `LLM_BASE_URL` and `LLM_MODEL` instead of Ollama. `LLM_API_KEY` is optional; `CLIENT_ORIGIN` allows a client on another domain to call the API. Set `OLLAMA_MODEL` to the model you want as the default. When that model is not installed, the server falls back to another installed model. Set `LOG_PRETTY="true"` for readable logs in development.
 
 ### Client (`packages/client/.env`)
 
 ```dotenv
 VITE_API_BASE_URL="http://localhost:3000"
+
+# Branch Auth URL, the same value as NEON_AUTH_BASE_URL on the server.
+VITE_NEON_AUTH_URL=""
 ```
 
 Optional. It defaults to `/api`, so the Vite proxy handles dev requests. Set an absolute URL when you deploy the client separately from the API.
@@ -169,10 +198,34 @@ cd packages/client && bun run dev
 
 ## Production notes
 
-1. Build the client: `cd packages/client && bun run build` → `dist/`.
-2. Serve `dist/` from a CDN or reverse proxy.
-3. Deploy the Bun server with `.env` pointing to a reachable Ollama endpoint.
-4. Replace the in-memory store with a real datastore for multiple instances.
+Live demo: <https://stad-antwerpen.vercel.app> (Vercel project `stad-antwerpen`, built from this repository).
+
+One Vercel project serves both parts:
+
+1. `packages/client` builds to `packages/client/dist` and is served as the static site.
+2. `api/[...slug].ts` sends every `/api/*` path to the Express app in `packages/server`.
+3. `vercel.json` sets the build command, the output directory, `maxDuration: 300` and includes `packages/server/prompts/**` in the function.
+
+Ollama cannot run on Vercel. The function uses the Node runtime and `LLM_PROVIDER="openai"` points to a hosted OpenAI-compatible API: Pollinations Classic with the model `openai-fast`, no key. The free tier allows one text request per 45 seconds per IP and 100 a day, so the demo answers take turns. Set `LLM_API_KEY` and `LLM_BASE_URL` to move to a paid provider.
+
+The answer cache lives in the memory of one function instance. The conversation store uses Neon Postgres as soon as `DATABASE_URL` is in the environment, so history survives a cold start. Logs go to stdout on Vercel; the file transport is off there.
+
+### Neon
+
+The project is linked to the Neon project `stad-antwerpen` (branch `production`) through `neon.ts` and `.neon`. `neon deploy` applies the file and pulls the service values into `.env`. Run `npm install -g neon@latest` and `neon login` once.
+
+- `GET /api/health` reports `provider` and `database` (`postgres` or `memory`).
+- `GET /api/session` returns the user id of a Neon Auth token in the `Authorization: Bearer` header.
+- `GET /api/export?id=<conversationId>` writes the transcript to the `uploads` bucket and returns a signed link.
+- `POST /api/live?id=<conversationId>` returns a sealed live query and the Realtime URL.
+- `GET /api/function` calls the `hello` Neon Function.
+- Every route is one path segment after `/api`, because the hosting function only receives one. The conversation id travels in `?id=`.
+
+The chat header uses those routes: **Download gesprek** writes the transcript to the bucket and opens the signed link, **Inloggen** signs in with Neon Auth and sends the JWT with each question, and the green **Live** badge appears once Neon Realtime follows the stored transcript. The conversation id is kept in `localStorage`, so a second tab on the same browser follows the same conversation.
+
+The AI Gateway answers on the free plan with `403 paid_plan_required`, so `LLM_PROVIDER="neon"` needs a paid Neon plan. Until then the demo keeps using Pollinations.
+
+Deploy again with `bunx vercel@latest deploy --prod --yes` from the repository root.
 
 ## Dependency maintenance
 

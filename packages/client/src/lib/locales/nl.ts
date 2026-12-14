@@ -25,7 +25,7 @@ export const NL = {
     heroPrimary: "Stel je vraag",
     heroSecondary: "Bekijk de loketten",
     heroNote:
-      "Geen account en geen tracking. Het taalmodel draait lokaal en leest alleen de stadsgegevens.",
+      "Geen account en geen tracking. De antwoorden komen alleen uit de stadsgegevens.",
     heroTryLabel: "Probeer meteen",
     heroImageAlt:
       "Schermafbeelding van de stadsassistent met een antwoord over de identiteitskaart.",
@@ -152,6 +152,23 @@ export const NL = {
     copyDoneLabel: "Antwoord gekopieerd",
     modelSelectorLabel: "Model",
     modelListLabel: "Beschikbare modellen",
+    exportLabel: "Download gesprek",
+    exportError: "Download lukte niet",
+    liveLabel: "Live",
+    liveHint:
+      "Een ander tabblad met dit gesprek ziet nieuwe antwoorden meteen.",
+    signIn: "Inloggen",
+    signOut: "Uitloggen",
+    signInTitle: "Inloggen",
+    signUpTitle: "Account maken",
+    signInBody: "Met een account blijft je gesprek aan jou gekoppeld.",
+    nameLabel: "Naam",
+    emailLabel: "E-mail",
+    passwordLabel: "Wachtwoord",
+    authSubmit: "Doorgaan",
+    authBusy: "Bezig…",
+    switchToSignUp: "Nog geen account? Maak er een.",
+    switchToSignIn: "Heb je al een account? Log in.",
   },
   validation: {
     required: "Typ eerst een vraag.",

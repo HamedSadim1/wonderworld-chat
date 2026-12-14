@@ -16,6 +16,10 @@ export const API_ROUTES = {
   health: "/api/health",
   models: "/api/models",
   chat: "/api/chat",
+  authSession: "/api/session",
+  export: "/api/export",
+  live: "/api/live",
+  neonFunction: "/api/function",
 } as const;
 
 type Question = {

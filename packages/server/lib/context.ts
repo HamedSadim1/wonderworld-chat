@@ -1,4 +1,4 @@
-import { fold, words } from "./text";
+import { fold, words } from "./text.js";
 
 type Section = {
   title: string;

@@ -1,4 +1,9 @@
-import { API_ROUTES, DEFAULT_MODEL, PROMPT_LIMITS, QUESTIONS } from "@shared";
+import {
+  API_ROUTES,
+  DEFAULT_MODEL,
+  PROMPT_LIMITS,
+  QUESTIONS,
+} from "../../../shared/index.ts";
 
 export const SITE = {
   name: "Stad Antwerpen",
@@ -134,6 +139,9 @@ export const API = {
   healthEndpoint: API_ROUTES.health,
   chatEndpoint: API_ROUTES.chat,
   modelsEndpoint: API_ROUTES.models,
+  sessionEndpoint: API_ROUTES.authSession,
+  exportEndpoint: API_ROUTES.export,
+  liveEndpoint: API_ROUTES.live,
 } as const;
 
 export const CHAT = {
