@@ -152,13 +152,16 @@ CACHE_TTL_MS="3600000"
 MAX_CACHE_ENTRIES="1000"
 
 RATE_LIMIT_WINDOW_MS="60000"
+# Chat and export: one model call or bucket write per request.
 RATE_LIMIT_MAX="20"
+# Every API route together, including health and history.
+RATE_LIMIT_API_MAX="120"
 
 LOG_LEVEL="info"
 LOG_PRETTY="false"
 ```
 
-All values are optional; `packages/server/config.ts` loads `.env`, validates the values with Zod and applies the defaults shown above. Set `LLM_PROVIDER="openai"` to use `LLM_BASE_URL` and `LLM_MODEL` instead of Ollama. `LLM_API_KEY` is optional; `CLIENT_ORIGIN` allows a client on another domain to call the API. Set `OLLAMA_MODEL` to the model you want as the default. When that model is not installed, the server falls back to another installed model. Set `LOG_PRETTY="true"` for readable logs in development.
+All values are optional; `packages/server/config.ts` loads `.env`, validates the values with Zod and applies the defaults shown above. Set `LLM_PROVIDER="openai"` to use `LLM_BASE_URL` and `LLM_MODEL` instead of Ollama. `LLM_API_KEY` is optional; `CLIENT_ORIGIN` allows a client on another domain to call the API, and holds one origin or several separated by commas. Set `OLLAMA_MODEL` to the model you want as the default. When that model is not installed, the server falls back to another installed model. Set `LOG_PRETTY="true"` for readable logs in development.
 
 ### Client (`packages/client/.env`)
 
@@ -227,6 +230,21 @@ The chat header uses those routes: **Download** writes the transcript to the buc
 The AI Gateway answers on the free plan with `403 paid_plan_required`, so `LLM_PROVIDER="neon"` needs a paid Neon plan. Until then the demo keeps using Pollinations.
 
 Deploy again with `bunx vercel@latest deploy --prod --yes` from the repository root.
+
+## Beveiliging en snelheid
+
+- **Koppen**: `helmet` zet de beveiligingskoppen en haalt `X-Powered-By` weg. De content policy staat uit, want de server stuurt geen HTML.
+- **CORS**: alleen een origin uit `CLIENT_ORIGIN` krijgt antwoord, met `Authorization` in de lijst en `Vary: Origin`. Een andere origin krijgt geen CORS-koppen.
+- **Proxy**: `trust proxy` staat op 1, want Vercel zet één proxy voor de functie. `true` zou een bezoeker een vals IP laten sturen en zo de rate limit omzeilen.
+- **Lichaam**: het verzoek mag 10 kB zijn, veel meer dan de 1.000 tekens van een vraag.
+- **Rate limits**: 120 verzoeken per minuut voor de hele API en 20 voor chat en export. Een 429 heeft `Retry-After` en de `RateLimit-*`-koppen.
+- **Cache**: API-antwoorden krijgen `Cache-Control: no-store` en ETags staan uit, zodat geen proxy of browser een gesprek bewaart.
+- **Fouten**: elke route antwoordt in JSON. Een onbekend pad geeft 404 JSON, een crash geeft 500 JSON met het correlatie-id; de details blijven in de log.
+- **Database**: één kleine pool per instantie (3 verbindingen, 5 s idle) met `statement_timeout` en `query_timeout` van 8 s. Een grote pool maal veel instanties raakt de verbindingslimiet van de branch kwijt.
+- **Schrijven**: het gesprek gaat met één `unnest`-insert naar de database in plaats van één rondgang per bericht.
+- **Streaming**: `X-Accel-Buffering: no` en `no-transform` houden het antwoord niet tegen, en een `: ping` elke 15 seconden houdt een stille verbinding open terwijl het model denkt.
+- **Log**: de health-check staat op `debug` en een verzoek trager dan 2 s geeft een waarschuwing.
+- **Stoppen**: een lokale server sluit op SIGTERM of SIGINT de pool en het proces.
 
 ## Dependency maintenance
 

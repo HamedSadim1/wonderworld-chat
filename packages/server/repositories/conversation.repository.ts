@@ -88,12 +88,21 @@ class PostgresConversationRepository implements ConversationRepository {
         conversationId,
       ]);
 
-      for (const message of kept) {
+      // One statement for the whole transcript. A loop cost one round trip
+      // per message, up to fifty per answer.
+      if (kept.length > 0) {
         await client.query(
-          "INSERT INTO messages (conversation_id, role, content) VALUES ($1, $2, $3)",
-          [conversationId, message.role, message.content]
+          `INSERT INTO messages (conversation_id, role, content)
+           SELECT $1, rows.role, rows.content
+           FROM unnest($2::text[], $3::text[]) AS rows(role, content)`,
+          [
+            conversationId,
+            kept.map((message) => message.role),
+            kept.map((message) => message.content),
+          ]
         );
       }
+
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");

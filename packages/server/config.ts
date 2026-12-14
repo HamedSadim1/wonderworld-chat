@@ -105,7 +105,10 @@ const configSchema = z.object({
         .positive()
         .default(60 * 1000)
     ),
+    /** Chat and export: a model call or a bucket write per request. */
     max: preprocessNumber(z.number().int().positive().default(20)),
+    /** Every API route together, including health and history. */
+    apiMax: preprocessNumber(z.number().int().positive().default(120)),
   }),
 
   logging: z.object({
@@ -173,6 +176,7 @@ export const config: Config = configSchema.parse({
   rateLimit: {
     windowMs: process.env.RATE_LIMIT_WINDOW_MS,
     max: process.env.RATE_LIMIT_MAX,
+    apiMax: process.env.RATE_LIMIT_API_MAX,
   },
 
   logging: {

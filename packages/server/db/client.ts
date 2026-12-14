@@ -18,11 +18,24 @@ export const getPool = (): Pool => {
   if (!pool) {
     pool = new Pool({
       connectionString: config.neon.databaseUrl,
-      max: 5,
-      idleTimeoutMillis: 30_000,
+      // Each function instance keeps its own small pool. A big pool times
+      // many instances exhausts the branch connection limit, so keep it low
+      // and let an idle connection go quickly (Vercel's advice).
+      max: 3,
+      idleTimeoutMillis: 5_000,
       connectionTimeoutMillis: 10_000,
+      // A query may not hold a connection until the function times out.
+      statement_timeout: 8_000,
+      query_timeout: 8_000,
+      keepAlive: true,
+      maxLifetimeSeconds: 1_800,
+      application_name: "stad-antwerpen",
+      // A serverless instance may exit as soon as it is idle.
+      allowExitOnIdle: true,
     });
-    pool.on("error", (error) => logger.error({ error }, "Database pool error"));
+    pool.on("error", (error) =>
+      logger.error({ err: error }, "Database pool error")
+    );
   }
   return pool;
 };
