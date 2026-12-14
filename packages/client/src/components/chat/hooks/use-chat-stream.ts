@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API } from "@/lib/constants";
+import { nearestLoketten } from "@/lib/geo";
+import { NL } from "@/lib/locales/nl";
 import { notificationAudio, playAudioSafe, popAudio } from "@/lib/audio";
 import { focusChatTitle, getFriendlyErrorMessage } from "@/lib/utils";
 import { getAuthHeaders } from "@/lib/neon";
@@ -25,7 +27,14 @@ const getConversationId = (): string => {
 
 type SubmitOptions = {
   appendUserMessage?: boolean;
+  /** Set when the visitor said no to the location question. */
+  skipLocationPrompt?: boolean;
 };
+
+/** A question only a position can answer well. */
+const asksForNearestLoket = (prompt: string): boolean =>
+  prompt.toLowerCase().includes("loket") &&
+  /(dichtst|dichtbij|dichtste|buurt)/.test(prompt.toLowerCase());
 
 /**
  * Holds the conversation and the server-sent event stream.
@@ -40,6 +49,10 @@ export const useChatStream = () => {
 
   const [conversationId, setConversationId] = useState(getConversationId);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  // The question that waits for a yes on the location.
+  const [locationRequest, setLocationRequest] = useState<string | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
 
   // A stored transcript comes back after a reload. The server keeps it in
   // Neon Postgres; without a database the list is empty.
@@ -96,8 +109,18 @@ export const useChatStream = () => {
   const submit = useCallback(
     async (
       { prompt, model }: ChatFormData,
-      { appendUserMessage = true }: SubmitOptions = {}
+      {
+        appendUserMessage = true,
+        skipLocationPrompt = false,
+      }: SubmitOptions = {}
     ) => {
+      // A nearest-loket question waits for the location question first.
+      if (!skipLocationPrompt && asksForNearestLoket(prompt)) {
+        setError("");
+        setLocationRequest(prompt);
+        return;
+      }
+
       try {
         setError("");
         playAudioSafe(popAudio);
@@ -247,6 +270,63 @@ export const useChatStream = () => {
   );
 
   /**
+   * Ask the browser for a position and answer with the closest loket. The
+   * position never leaves the browser; only the name of the loket appears in
+   * the chat.
+   */
+  const allowLocation = useCallback(() => {
+    const prompt = locationRequest;
+    if (!prompt) return;
+
+    setLocationRequest(null);
+    playAudioSafe(popAudio);
+
+    const answer = (content: string) => {
+      setMessages((prev) => [
+        ...prev,
+        { role: "user", content: prompt, timestamp: new Date() },
+        { role: "assistant", content, timestamp: new Date() },
+      ]);
+      playAudioSafe(notificationAudio);
+    };
+
+    if (!("geolocation" in navigator)) {
+      answer(NL.chat.locationUnavailable);
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setIsLocating(false);
+        answer(
+          NL.chat.nearestLoketAnswer(
+            nearestLoketten(position.coords.latitude, position.coords.longitude)
+          )
+        );
+      },
+      (positionError) => {
+        setIsLocating(false);
+        console.error(positionError);
+        answer(NL.chat.locationDenied);
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 }
+    );
+  }, [locationRequest]);
+
+  /** No location: let the assistant ask for a district. */
+  const declineLocation = useCallback(
+    (model: string) => {
+      const prompt = locationRequest;
+      if (!prompt) return;
+
+      setLocationRequest(null);
+      void submit({ prompt, model }, { skipLocationPrompt: true });
+    },
+    [locationRequest, submit]
+  );
+
+  /**
    * Add rows that another tab stored. Rows this tab already shows are skipped,
    * so the live stream never duplicates its own transcript.
    */
@@ -279,5 +359,9 @@ export const useChatStream = () => {
     conversationId,
     appendStoredMessages,
     startNewConversation,
+    locationRequest,
+    isLocating,
+    allowLocation,
+    declineLocation,
   };
 };

@@ -5,6 +5,7 @@ import { ChatHeader } from "./ChatHeader";
 import { ErrorBanner } from "./ErrorBanner";
 import { SuggestedPrompts } from "./SuggestedPrompts";
 import { ChatFooter } from "./ChatFooter";
+import { LocationRequest } from "./LocationRequest";
 import { useChatStream } from "./hooks/use-chat-stream";
 import { useConnectionStatus } from "./hooks/use-connection-status";
 import { useLiveTranscript } from "./hooks/use-live-transcript";
@@ -32,6 +33,10 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
     conversationId,
     appendStoredMessages,
     startNewConversation,
+    locationRequest,
+    isLocating,
+    allowLocation,
+    declineLocation,
   } = useChatStream();
 
   // One subscription for the whole conversation; it must not restart while
@@ -127,6 +132,14 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
 
         <div className="h-px w-full" />
       </div>
+
+      {locationRequest && (
+        <LocationRequest
+          isLocating={isLocating}
+          onAllow={allowLocation}
+          onDecline={() => declineLocation(selectedModel)}
+        />
+      )}
 
       <ChatFooter
         onSubmit={handleSubmit}

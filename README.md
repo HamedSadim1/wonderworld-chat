@@ -26,6 +26,8 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 - **Goal**: give residents and visitors short, correct answers about documents, city counters, waste, reports and contact, with a link to the official page.
 - **Stack**: Bun runtime, Express, Vite, React, TypeScript, Tailwind CSS v4, `react-hook-form`, `react-markdown`, Lucide icons and Fontsource.
 - **Highlights**: a landing page with the city facts and example questions, answers that stream word by word, a red civic banner, a rail with the ten districts, their postal codes, and the eleven city counters with address and opening hours, markdown answers, typing audio feedback, and conversation memory keyed by `conversationId`.
+- **Parking**: the data file holds the parking rules of antwerpen.be: the four street zones with days, hours, limit and tariff, the residents' permit, the visitor pass, the nine P+R sites and the links to the full overview.
+- **Nearest counter**: when a visitor asks for the closest city counter, the app first asks if it may use the location. The browser then picks the nearest counter and shows the distance. The location stays in the browser and never goes to the server or the model.
 - **Routes**: `#/` is the landing page, `#/gesprek` is the chat. A link can open the chat with a question ready, for example `#/gesprek?q=Wat kost een Kids-ID%3F`. The app has no router, so it works on any static host.
 - **Assistant name**: Stadsassistent.
 
@@ -64,13 +66,15 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 - **Key UI components** (`src/components/chat`):
   - `ChatBot.tsx`: the panel layout and the empty state. The work is in three hooks: `hooks/use-chat-stream.ts` (messages, streamed answers, retry), `hooks/use-connection-status.ts` (health poll) and `hooks/use-models.ts` (model list). `hooks/use-scroll-follow.ts` keeps the transcript at the bottom. The answer grows in the panel while the model writes it.
   - `ChatMessages.tsx`: markdown answers and the visitor's own message. Each message is a memoized row, so a streamed answer only re-renders the row that changes.
-  - `ChatInput.tsx`: bordered composer with enter-submit, model picker and send button. The textarea has a hidden label for screen readers.
+  - `ChatInput.tsx`: bordered composer with enter-submit, model picker and send button. The textarea has a hidden label for screen readers. The model picker only appears when the server lists more than one model; with one model the name is plain text.
   - `ModelSelector.tsx`: a listbox with focus on the options, so the keyboard and screen readers can pick a model.
   - `TypingIndicator.tsx`: red signal marks while the assistant works.
+  - `LocationRequest.tsx`: the question before the browser asks for a position, with "Gebruik mijn locatie" and "Nee, vraag naar mijn district".
   - `ChatHeader.tsx`, `ConnectionStatusBadge.tsx`, `ErrorBanner.tsx`, `SuggestedPrompts.tsx`.
 - **Styling**: `src/index.css` defines the tokens (red `#C41230`, deep red, paper, ink, orange signal, green status), the `.prose-guide` markdown styling and the thin scrollbar. One font family, no dark theme.
 - **Motion**: one ease-out curve, `cubic-bezier(0.23, 1, 0.32, 1)`, at 150ms for small surfaces such as the model menu. The landing fades each section in once (320ms) through `components/landing/Reveal.tsx`, and the hero staggers in five steps. Keyboard highlights and focus rings do not animate. Everything has a static fallback under `prefers-reduced-motion`. The audit is in `animation-plans/`.
-- **Helpers**: `src/lib/utils/` holds `cn`, `formatHours`, `formatTime`, `getView`, `getPromptFromHash`, `getFriendlyErrorMessage`, `canAnimate`, `focusChatTitle` and `applyThemeColor`. Code imports them from `@/lib/utils`, which re-exports every module.
+- **Helpers**: `src/lib/utils/` holds `cn`, `formatHours`, `formatTime`, `getView`, `getPromptFromHash`, `getFriendlyErrorMessage`, `canAnimate`, `focusChatTitle` and `applyThemeColor`. Code imports them from `@/lib/utils`, which re-exports every module. `src/lib/geo.ts` holds the distance between two points and the nearest counters, using the coordinates of the eleven counters in `src/lib/constants.ts`.
+- **Nearest counter**: `hooks/use-chat-stream.ts` spots a question with "loket" and a word such as "dichtst", "dichtbij" or "buurt". It holds the question, shows `LocationRequest.tsx`, and asks the browser for a position only after a yes. The answer names the closest counter, the distance in a straight line and the second closest one, because a straight line can cross the river. A no, a block or a browser without location support sends the question to the server, and the assistant asks for a district. This answer is computed in the browser and is not stored in the conversation.
 - **Config**:
   - `vite.config.ts`: aliases `@ → src` and `@shared → ../shared`, Tailwind plugin, `/api` proxy to `http://localhost:3000`.
   - `.env.example`: `VITE_API_BASE_URL` holds the origin of a separate API, without `/api`.
@@ -90,7 +94,7 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 - **Small context**: `lib/context.ts` sends only the parts of the data file that the question needs, at most three sections plus the opening hours. A small model loses the right line in a long prompt, so less text gives better answers and faster replies. When no section matches, the server sends the whole file.
 - **Computed hours**: `lib/openings.ts` reads the weekly hours from the data file, then writes one line per counter and the state of every counter for today, tomorrow and the day after. The model gets the date and the open counters together, so it does not have to work out which weekday a date is.
 - **Prompts** (`prompts/`):
-  - `chatbox.txt`: the assistant role and rules, with a `{{cityInfo}}` placeholder.
+  - `chatbox.txt`: the assistant role and rules, with a `{{cityInfo}}` placeholder. The rules keep days, hours and prices literal, so "ma - za" never becomes "ma - zo".
   - `StadAntwerpen.md`: the city data the assistant may use. Update this file when the city changes a service, link or phone number.
 - **Model choice**: `GET /api/models` lists the models that Ollama has installed. The server asks Ollama for that list, picks the requested model when it exists, and otherwise falls back to the configured model or the first installed one. A stale model name in the client can no longer block an answer. The client fills its model menu from the same endpoint.
 - **Opening hours**: the data file and the rail have the weekly hours of nine counters. The server turns them into a short line per counter plus the open counters for today, tomorrow and the day after, and puts that at the end of the prompt. A closed day is called closed. Berchem and Borsbeek publish no hours on antwerpen.be; for those two the assistant says that it does not have the hours.
@@ -161,7 +165,7 @@ LOG_LEVEL="info"
 LOG_PRETTY="false"
 ```
 
-All values are optional; `packages/server/config.ts` loads `.env`, validates the values with Zod and applies the defaults shown above. Set `LLM_PROVIDER="openai"` to use `LLM_BASE_URL` and `LLM_MODEL` instead of Ollama. `LLM_API_KEY` is optional; `CLIENT_ORIGIN` allows a client on another domain to call the API, and holds one origin or several separated by commas. Set `OLLAMA_MODEL` to the model you want as the default. When that model is not installed, the server falls back to another installed model. Set `LOG_PRETTY="true"` for readable logs in development.
+All values are optional; `packages/server/config.ts` loads `.env`, validates the values with Zod and applies the defaults shown above. Set `LLM_PROVIDER="openai"` to use `LLM_BASE_URL` and `LLM_MODEL` instead of Ollama. Any OpenAI-compatible API works; Groq with `https://api.groq.com/openai/v1/chat/completions` and the model `openai/gpt-oss-120b` answered in about half a second per first token in the test. `LLM_API_KEY` is optional; `CLIENT_ORIGIN` allows a client on another domain to call the API, and holds one origin or several separated by commas. Set `OLLAMA_MODEL` to the model you want as the default. When that model is not installed, the server falls back to another installed model. Set `LOG_PRETTY="true"` for readable logs in development.
 
 ### Client (`packages/client/.env`)
 
@@ -209,7 +213,7 @@ One Vercel project serves both parts:
 2. `api/[...slug].ts` sends every `/api/*` path to the Express app in `packages/server`.
 3. `vercel.json` sets the build command, the output directory, `maxDuration: 300` and includes `packages/server/prompts/**` in the function.
 
-Ollama cannot run on Vercel. The function uses the Node runtime and `LLM_PROVIDER="openai"` points to a hosted OpenAI-compatible API: Pollinations Classic with the model `openai-fast`, no key. The free tier allows one text request per 45 seconds per IP and 100 a day, so the demo answers take turns. Set `LLM_API_KEY` and `LLM_BASE_URL` to move to a paid provider.
+Ollama cannot run on Vercel. The function uses the Node runtime and `LLM_PROVIDER="openai"` points to a hosted OpenAI-compatible API: Pollinations Classic with the model `openai-fast`, no key. The free tier allows one text request per 45 seconds per IP and 100 a day, so the demo answers take turns. Set `LLM_API_KEY` and `LLM_BASE_URL` to move to another provider; the local build was tested with Groq and `openai/gpt-oss-120b`.
 
 The answer cache lives in the memory of one function instance. The conversation store uses Neon Postgres as soon as `DATABASE_URL` is in the environment, so history survives a cold start. Logs go to stdout on Vercel; the file transport is off there.
 

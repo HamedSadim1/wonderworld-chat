@@ -157,6 +157,28 @@ export const NL = {
     exportBusy: "Bezig…",
     exportError: "Download mislukt",
     newConversation: "Nieuw",
+    locationTitle: "Mag ik je locatie gebruiken?",
+    locationBody:
+      "Dan zoek ik het stadsloket dat het dichtst bij je is. Je locatie blijft in je browser en gaat niet naar de server.",
+    locationAllow: "Gebruik mijn locatie",
+    locationDecline: "Nee, vraag naar mijn district",
+    locationSearching: "Ik zoek je locatie…",
+    locationDenied:
+      "Ik kan je locatie niet ophalen. In welk district ben je? Dan noem ik het juiste loket.",
+    locationUnavailable:
+      "Je browser ondersteunt geen locatie. In welk district ben je? Dan noem ik het juiste loket.",
+    nearestLoketAnswer: (
+      hits: { name: string; address: string; distance: string }[]
+    ) => {
+      const [nearest, other] = hits;
+      if (!nearest) return NL.chat.locationDenied;
+
+      const second = other
+        ? ` Ook dichtbij: **${other.name}**, ${other.address} (${other.distance}).`
+        : "";
+
+      return `Het dichtstbijzijnde stadsloket is **${nearest.name}**, ${nearest.address}, op ongeveer ${nearest.distance} in vogelvlucht.${second} Maak je afspraak via https://www.antwerpen.be/producten en bekijk alle loketten op https://www.antwerpen.be/loketten.`;
+    },
     newConversationHint: "Begin een nieuw gesprek",
     liveLabel: "Live",
     liveHint:

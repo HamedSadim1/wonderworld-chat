@@ -124,15 +124,25 @@ const ChatInput = ({
 
       <div className="mt-1.5 flex items-end justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <ModelSelector
-            models={models}
-            selected={selectedModel}
-            onSelect={(model) => {
-              onModelChange?.(model);
-              setValue("model", model);
-            }}
-            disabled={disabled || isLoading || models.length === 0}
-          />
+          {/* A choice of one is no choice: name the model instead of a menu. */}
+          {models.length > 1 ? (
+            <ModelSelector
+              models={models}
+              selected={selectedModel}
+              onSelect={(model) => {
+                onModelChange?.(model);
+                setValue("model", model);
+              }}
+              disabled={disabled || isLoading}
+            />
+          ) : models.length === 1 ? (
+            <span
+              className="max-w-32 truncate font-sans text-xs text-ink-muted"
+              title={NL.chat.modelSelectorLabel}
+            >
+              {models[0].label}
+            </span>
+          ) : null}
           {formState.errors.prompt ? (
             <span className="font-sans text-[11px] leading-tight text-red-deep">
               {formState.errors.prompt.message}
