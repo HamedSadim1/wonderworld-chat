@@ -51,6 +51,14 @@ app.use("/api", noStore);
 app.use("/api", apiRateLimiter);
 app.use(API_ROUTES.chat, chatRateLimiter);
 
+/** A model answer takes seconds by nature; only a much longer wait is news. */
+const SLOW_REQUEST_MS = 2_000;
+const SLOW_MODEL_REQUEST_MS = 20_000;
+const modelRoutes: ReadonlySet<string> = new Set([
+  API_ROUTES.chat,
+  API_ROUTES.export,
+]);
+
 app.use((req: Request, res: Response, next: NextFunction) => {
   const start = Date.now();
   res.on("finish", () => {
@@ -62,8 +70,12 @@ app.use((req: Request, res: Response, next: NextFunction) => {
       durationMs,
     };
 
+    const slowLimit = modelRoutes.has(req.path)
+      ? SLOW_MODEL_REQUEST_MS
+      : SLOW_REQUEST_MS;
+
     // The browser asks for health every 30 seconds; that is not news.
-    if (durationMs > 2_000) {
+    if (durationMs > slowLimit) {
       logger.warn(details, "Slow request");
     } else if (req.path === API_ROUTES.health) {
       logger.debug(details, "request completed");
