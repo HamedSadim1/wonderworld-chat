@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { logger } from "../lib/logger.js";
 import { config } from "../config.js";
 
