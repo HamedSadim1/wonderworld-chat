@@ -10,6 +10,39 @@ import { logger } from "../lib/logger.js";
 let pool: Pool | null = null;
 let schemaReady: Promise<void> | null = null;
 
+/**
+ * `pg` warns that `sslmode=require` gets a weaker meaning in its next major
+ * version. Read the mode here, turn it into the strict setting the driver uses
+ * today, and hand `pg` a URL without `sslmode`, so the connection keeps
+ * checking the certificate and the warning stays away.
+ */
+const readConnection = (
+  url: string
+): {
+  connectionString: string;
+  ssl?: false | { rejectUnauthorized: boolean };
+} => {
+  if (!url) return { connectionString: url };
+
+  const parsed = new URL(url);
+  const mode = parsed.searchParams.get("sslmode");
+  if (!mode) return { connectionString: url };
+
+  parsed.searchParams.delete("sslmode");
+  const connectionString = parsed.toString();
+
+  // No TLS at all, the same as before.
+  if (mode === "disable" || mode === "allow") {
+    return { connectionString, ssl: false };
+  }
+
+  // prefer, require and verify-ca all check the certificate today.
+  return {
+    connectionString,
+    ssl: { rejectUnauthorized: mode !== "no-verify" },
+  };
+};
+
 /** True when a Neon Postgres URL is configured. */
 export const isDatabaseEnabled = (): boolean =>
   config.neon.databaseUrl.length > 0;
@@ -17,7 +50,7 @@ export const isDatabaseEnabled = (): boolean =>
 export const getPool = (): Pool => {
   if (!pool) {
     pool = new Pool({
-      connectionString: config.neon.databaseUrl,
+      ...readConnection(config.neon.databaseUrl),
       // Each function instance keeps its own small pool. A big pool times
       // many instances exhausts the branch connection limit, so keep it low
       // and let an idle connection go quickly (Vercel's advice).
