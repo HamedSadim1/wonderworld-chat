@@ -5,10 +5,16 @@ import { DEFAULT_MODEL } from "../shared/index.js";
 import { normalizeBaseUrl, preprocessNumber } from "./lib/env.js";
 
 // Load .env before the schema reads process.env. `neon deploy` writes the Neon
-// services into the repository root, and a local server starts in its own
-// package folder, so both places are read. Existing values win.
-dotenv.config();
-dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
+// services into the repository root, and a local server keeps its own settings
+// in its package folder. Both are read from either start folder, and the first
+// file that sets a value wins.
+const envFiles = [
+  path.resolve(process.cwd(), ".env"), // in the package folder, or the root
+  path.resolve(process.cwd(), "packages/server/.env"), // started in the root
+  path.resolve(process.cwd(), "../../.env"), // started in the package folder
+];
+
+for (const envFile of envFiles) dotenv.config({ path: envFile, quiet: true });
 
 const configSchema = z.object({
   port: preprocessNumber(z.number().int().positive().default(3000)),

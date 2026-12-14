@@ -51,7 +51,7 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 ## Root workspace
 
 - **Scripts** (`package.json`)
-  - `bun run dev`: runs `index.ts`, which uses `concurrently` to start client + server dev servers.
+  - `bun run dev`: runs `index.ts`, which uses `concurrently` to start client + server dev servers. The server watcher starts in the repo root, so a change in `packages/shared` restarts it too.
   - `bun run format`: formats the repo with Prettier.
   - `bun run typecheck`: type-checks the client (`tsc -b`) and the server (`tsc --noEmit`).
   - `bun run prepare`: installs Husky hooks.
