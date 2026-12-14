@@ -14,4 +14,4 @@ export type ChatResponse = {
 };
 
 export type ConnectionStatus =
-  "checking" | "online" | "offline" | "ollama-offline";
+  "checking" | "online" | "offline" | "model-offline";

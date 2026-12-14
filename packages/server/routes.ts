@@ -22,6 +22,7 @@ import {
   sealConversationQuery,
 } from "./services/realtime.service.js";
 import { isAuthEnabled, readUserId } from "./middleware/auth.js";
+import { chatRateLimiter } from "./middleware/rateLimiter.js";
 
 const router = express.Router();
 const conversationIdSchema = z.string().uuid();
@@ -51,7 +52,7 @@ router.get(API_ROUTES.health, async (req: Request, res: Response) => {
   if (await isModelReachable()) {
     res.json({
       status: "UP",
-      ollama: "reachable",
+      model: "reachable",
       provider: config.llm.provider,
       database: conversationStorage,
     });
@@ -61,7 +62,7 @@ router.get(API_ROUTES.health, async (req: Request, res: Response) => {
   logger.error("Health check failed");
   res.status(503).json({
     status: "DOWN",
-    ollama: "unreachable",
+    model: "unreachable",
     error: "The model is not reachable",
   });
 });
@@ -79,6 +80,20 @@ router.get(API_ROUTES.models, async (req: Request, res: Response) => {
 });
 
 router.post(API_ROUTES.chat, chatController.sendMessage);
+
+// The stored transcript, so a reload shows the conversation again.
+router.get(API_ROUTES.history, async (req: Request, res: Response) => {
+  const conversationId = parseConversationId(req, res);
+  if (!conversationId) return;
+
+  try {
+    const messages = await conversationRepository.getMessages(conversationId);
+    res.json({ conversationId, messages });
+  } catch (error) {
+    logger.error({ error, conversationId }, "Reading the transcript failed");
+    res.status(502).json({ error: "Could not read the conversation" });
+  }
+});
 
 // Neon Auth: prove which user a session token belongs to.
 router.get(API_ROUTES.authSession, async (req: Request, res: Response) => {
@@ -98,32 +113,37 @@ router.get(API_ROUTES.authSession, async (req: Request, res: Response) => {
 
 // Neon Object Storage: write the transcript to the branch bucket and return a
 // signed download link.
-router.get(API_ROUTES.export, async (req: Request, res: Response) => {
-  const conversationId = parseConversationId(req, res);
-  if (!conversationId) return;
+// Writing to the bucket costs storage, so it shares the chat limit.
+router.get(
+  API_ROUTES.export,
+  chatRateLimiter,
+  async (req: Request, res: Response) => {
+    const conversationId = parseConversationId(req, res);
+    if (!conversationId) return;
 
-  if (!isStorageEnabled()) {
-    res.status(503).json({ error: "Neon object storage is not configured" });
-    return;
-  }
-
-  try {
-    const messages = await conversationRepository.getMessages(conversationId);
-    if (messages.length === 0) {
-      res.status(404).json({ error: "No conversation with that id" });
+    if (!isStorageEnabled()) {
+      res.status(503).json({ error: "Neon object storage is not configured" });
       return;
     }
 
-    const { url, key } = await exportConversation(conversationId, messages);
-    res.json({ conversationId, key, url });
-  } catch (error) {
-    logger.error(
-      { error, conversationId },
-      "Exporting the conversation failed"
-    );
-    res.status(502).json({ error: "Could not write the transcript" });
+    try {
+      const messages = await conversationRepository.getMessages(conversationId);
+      if (messages.length === 0) {
+        res.status(404).json({ error: "No conversation with that id" });
+        return;
+      }
+
+      const { url, key } = await exportConversation(conversationId, messages);
+      res.json({ conversationId, key, url });
+    } catch (error) {
+      logger.error(
+        { error, conversationId },
+        "Exporting the conversation failed"
+      );
+      res.status(502).json({ error: "Could not write the transcript" });
+    }
   }
-});
+);
 
 // Neon Realtime: hand the browser a sealed query for one conversation.
 router.post(API_ROUTES.live, async (req: Request, res: Response) => {

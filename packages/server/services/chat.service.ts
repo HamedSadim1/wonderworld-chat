@@ -68,12 +68,13 @@ const getDateNote = () =>
     'Voorbeeld: staat er bij "morgen, maandag" een loket met 8–16? Antwoord dan: "Ja, morgen is het loket open van 8 tot 16 uur." Staat het bij "gesloten"? Antwoord dan: "Nee, morgen is het loket gesloten."',
   ].join("\n");
 
-const getCacheKey = (prompt: string, instructions: string) => {
+const getCacheKey = (prompt: string, instructions: string, model: string) => {
   const version = createHash("sha1")
     .update(instructions)
     .digest("hex")
     .slice(0, 12);
-  return `${version}:${prompt.trim().toLowerCase()}`;
+  // The model is part of the key: two models give different answers.
+  return `${version}:${model}:${prompt.trim().toLowerCase()}`;
 };
 
 const buildPayload = (
@@ -106,8 +107,10 @@ export const chatService = {
       await conversationRepository.getMessages(conversationId);
 
     const history = conversation.slice(-config.chat.maxHistoryMessages);
+    const modelName = await resolveModel(model);
+    const cacheKey = getCacheKey(prompt, systemPrompt, modelName);
 
-    const cached = responseCache.get(getCacheKey(prompt, systemPrompt));
+    const cached = responseCache.get(cacheKey);
     if (cached && history.length === 0) {
       logger.info({ prompt, conversationId }, "Cache hit for prompt");
 
@@ -138,7 +141,6 @@ export const chatService = {
     }
 
     const payload = buildPayload(systemPrompt, history, prompt);
-    const modelName = await resolveModel(model);
 
     // Stop the generation when the visitor closes the page or asks a new
     // question. Without this, an aborted request keeps the model busy and the
@@ -186,10 +188,12 @@ export const chatService = {
 
       const message = timedOut
         ? `The model did not answer within ${config.ollama.timeoutMs}ms.`
-        : error instanceof Error
+        : error instanceof Error && error.message
           ? error.message
           : "The answer stopped early";
-      logger.error({ error }, "Streaming the answer failed");
+      // `err` makes the logger print the message and the cause; a plain
+      // `error` key showed up as an empty object.
+      logger.error({ err: error }, "Streaming the answer failed");
 
       if (!res.writableEnded) {
         sendEvent(res, { error: message });
@@ -212,7 +216,7 @@ export const chatService = {
     );
 
     if (fullResponse.trim() && history.length === 0) {
-      responseCache.set(getCacheKey(prompt, systemPrompt), fullResponse.trim());
+      responseCache.set(cacheKey, fullResponse.trim());
       logger.info({ prompt, conversationId }, "Cached response for prompt");
     }
 

@@ -1,7 +1,7 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { API } from "@/lib/constants";
 import { notificationAudio, playAudioSafe, popAudio } from "@/lib/audio";
-import { getFriendlyErrorMessage } from "@/lib/utils";
+import { focusChatTitle, getFriendlyErrorMessage } from "@/lib/utils";
 import { getAuthHeaders } from "@/lib/neon";
 import type { ChatFormData, Message } from "@/types/chat";
 
@@ -38,8 +38,60 @@ export const useChatStream = () => {
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState("");
 
-  const [conversationId] = useState(getConversationId);
+  const [conversationId, setConversationId] = useState(getConversationId);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  // A stored transcript comes back after a reload. The server keeps it in
+  // Neon Postgres; without a database the list is empty.
+  useEffect(() => {
+    let cancelled = false;
+
+    void fetch(`${API.baseUrl}${API.historyEndpoint}?id=${conversationId}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then(
+        (data: { messages?: { role: string; content: string }[] } | null) => {
+          if (cancelled || !data?.messages?.length) return;
+          const stored = data.messages
+            .filter(
+              (message) =>
+                message.role === "user" || message.role === "assistant"
+            )
+            .map((message) => ({
+              role: message.role as Message["role"],
+              content: message.content,
+            }));
+
+          setMessages((current) => (current.length > 0 ? current : stored));
+        }
+      )
+      .catch((error: unknown) => {
+        console.error("Could not read the stored conversation", error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [conversationId]);
+
+  /** Start over with a fresh id, so the old transcript stays behind. */
+  const startNewConversation = useCallback(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+
+    const next = crypto.randomUUID();
+    try {
+      window.localStorage.setItem(CONVERSATION_KEY, next);
+    } catch {
+      // A browser that blocks storage still gets a new conversation.
+    }
+
+    setConversationId(next);
+    setMessages([]);
+    setError("");
+    setIsAssistantTyping(false);
+    setIsStreaming(false);
+    focusChatTitle();
+  }, []);
 
   const submit = useCallback(
     async (
@@ -226,5 +278,6 @@ export const useChatStream = () => {
     retry,
     conversationId,
     appendStoredMessages,
+    startNewConversation,
   };
 };

@@ -1,28 +1,49 @@
-import { useState } from "react";
-import { Download, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Download, Loader2, TriangleAlert } from "lucide-react";
 import { API } from "@/lib/constants";
 import { NL } from "@/lib/locales/nl";
 import { getAuthHeaders } from "@/lib/neon";
+import { toolbarButtonClass } from "./toolbar";
 
 type ExportButtonProps = {
   conversationId: string;
   disabled?: boolean;
 };
 
+type ExportState = "idle" | "busy" | "done" | "error";
+
 /**
  * Writes the transcript to the Neon `uploads` bucket and opens the signed
- * download link. The bucket is private, so the link expires after an hour.
+ * download link. The tab is opened in the click itself, because a browser
+ * blocks a new tab that only opens after an await.
  */
 export const ExportButton = ({
   conversationId,
   disabled = false,
 }: ExportButtonProps) => {
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<ExportState>("idle");
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (resetTimer.current) clearTimeout(resetTimer.current);
+    },
+    []
+  );
+
+  const showResult = (next: ExportState) => {
+    setState(next);
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+    resetTimer.current = setTimeout(() => setState("idle"), 4000);
+  };
 
   const handleExport = async () => {
-    setBusy(true);
-    setFailed(false);
+    if (state === "busy" || disabled) return;
+
+    // Opened inside the click, so the browser keeps it. Navigating later is
+    // allowed; opening later is not.
+    const tab = window.open("", "_blank");
+    setState("busy");
 
     try {
       const response = await fetch(
@@ -33,32 +54,47 @@ export const ExportButton = ({
       if (!response.ok) throw new Error(`Export failed: ${response.status}`);
 
       const { url } = (await response.json()) as { url: string };
-      window.open(url, "_blank", "noopener,noreferrer");
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = url;
+      } else {
+        // The browser blocked the tab anyway: use this one.
+        window.location.assign(url);
+      }
+      showResult("done");
     } catch (error) {
       console.error(error);
-      setFailed(true);
-    } finally {
-      setBusy(false);
+      tab?.close();
+      showResult("error");
     }
   };
+
+  const label =
+    state === "busy"
+      ? NL.chat.exportBusy
+      : state === "error"
+        ? NL.chat.exportError
+        : NL.chat.exportLabel;
 
   return (
     <button
       type="button"
       onClick={() => void handleExport()}
-      disabled={disabled || busy}
-      title={failed ? NL.chat.exportError : NL.chat.exportLabel}
-      aria-label={failed ? NL.chat.exportError : NL.chat.exportLabel}
-      className="inline-flex items-center gap-1.5 rounded-[3px] px-2 py-1 font-sans text-[0.6875rem] font-medium text-ink-muted transition-colors hover:bg-sunk hover:text-red disabled:cursor-not-allowed disabled:opacity-40"
+      disabled={disabled || state === "busy"}
+      title={state === "error" ? NL.chat.exportError : NL.chat.exportHint}
+      aria-label={NL.chat.exportHint}
+      className={`${toolbarButtonClass} ${state === "error" ? "text-red-deep" : ""}`}
     >
-      {busy ? (
-        <Loader2 className="size-3.5 animate-spin" />
+      {state === "busy" ? (
+        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+      ) : state === "error" ? (
+        <TriangleAlert className="size-3.5" aria-hidden="true" />
+      ) : state === "done" ? (
+        <Check className="size-3.5 text-ok" aria-hidden="true" />
       ) : (
-        <Download className="size-3.5" />
+        <Download className="size-3.5" aria-hidden="true" />
       )}
-      <span className="hidden sm:inline">
-        {failed ? NL.chat.exportError : NL.chat.exportLabel}
-      </span>
+      <span className="hidden md:inline">{label}</span>
     </button>
   );
 };

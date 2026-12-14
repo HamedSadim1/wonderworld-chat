@@ -140,6 +140,7 @@ export const API = {
   chatEndpoint: API_ROUTES.chat,
   modelsEndpoint: API_ROUTES.models,
   sessionEndpoint: API_ROUTES.authSession,
+  historyEndpoint: API_ROUTES.history,
   exportEndpoint: API_ROUTES.export,
   liveEndpoint: API_ROUTES.live,
 } as const;

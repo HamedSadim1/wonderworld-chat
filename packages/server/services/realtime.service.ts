@@ -15,11 +15,23 @@ let server: ReturnType<typeof createRealtime> | null = null;
 export const isRealtimeEnabled = (): boolean =>
   Boolean(config.neon.realtimeSecret && config.neon.realtimeUrl);
 
+/** The branch database name, from the setting or from DATABASE_URL. */
+const databaseName = (): string => {
+  if (config.neon.realtimeDatabase) return config.neon.realtimeDatabase;
+  try {
+    const path = new URL(config.neon.databaseUrl).pathname.replace(/^\//, "");
+    if (path) return path;
+  } catch {
+    // A missing or odd URL falls back to the default below.
+  }
+  return "neondb";
+};
+
 const getServer = (): ReturnType<typeof createRealtime> => {
   if (!server) {
     server = createRealtime({
       secret: config.neon.realtimeSecret,
-      db: config.neon.realtimeDatabase,
+      db: databaseName(),
     });
     logger.info("Realtime capability issuer is ready");
   }

@@ -17,6 +17,7 @@ export const API_ROUTES = {
   models: "/api/models",
   chat: "/api/chat",
   authSession: "/api/session",
+  history: "/api/history",
   export: "/api/export",
   live: "/api/live",
   neonFunction: "/api/function",

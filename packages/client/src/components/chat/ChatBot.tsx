@@ -31,11 +31,14 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
     retry,
     conversationId,
     appendStoredMessages,
+    startNewConversation,
   } = useChatStream();
 
+  // One subscription for the whole conversation; it must not restart while
+  // an answer streams.
   const isLive = useLiveTranscript({
     conversationId,
-    active: messages.length > 0 && !isAssistantTyping,
+    active: messages.length > 0,
     onRows: appendStoredMessages,
   });
   const { containerRef, followNewContent } = useScrollFollow({
@@ -81,6 +84,7 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
         conversationId={conversationId}
         canExport={messages.length > 0}
         isLive={isLive}
+        onNewConversation={startNewConversation}
       />
 
       <div
@@ -127,7 +131,7 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
       <ChatFooter
         onSubmit={handleSubmit}
         isLoading={isAssistantTyping}
-        disabled={connectionStatus === "ollama-offline"}
+        disabled={connectionStatus === "model-offline"}
         models={models}
         selectedModel={selectedModel}
         onModelChange={setSelectedModel}

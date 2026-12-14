@@ -137,15 +137,16 @@ function App() {
       </a>
 
       <header className="relative overflow-hidden bg-red text-sheet">
-        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6 sm:py-5">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <a
               href="#/"
-              className="font-sans text-xl font-bold leading-none tracking-tight underline-offset-4 hover:underline"
+              className="font-sans text-lg font-bold leading-none tracking-tight underline-offset-4 hover:underline sm:text-xl"
             >
               {SITE.name}
             </a>
-            <p className="font-sans text-[0.8125rem] text-sheet/80">
+            {/* The tagline waits for room, so a phone keeps a short bar. */}
+            <p className="hidden font-sans text-[0.8125rem] text-sheet/80 sm:block">
               {NL.app.tagline}
             </p>
           </div>
@@ -178,7 +179,9 @@ function App() {
               >
                 {CITY.phone}
               </a>
-              <span className="text-sheet/75">{CITY.phoneHours}</span>
+              <span className="hidden text-sheet/75 sm:inline">
+                {CITY.phoneHours}
+              </span>
             </p>
             <ExternalLink
               href={CITY.website}

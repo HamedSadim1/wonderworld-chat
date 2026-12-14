@@ -84,7 +84,7 @@ const configSchema = z.object({
     functionHostSuffix: z.string().default(""),
     realtimeUrl: z.string().default(""),
     realtimeSecret: z.string().default(""),
-    realtimeDatabase: z.string().default("neondb"),
+    realtimeDatabase: z.string().default(""),
     storage: z.object({
       endpoint: z
         .string()

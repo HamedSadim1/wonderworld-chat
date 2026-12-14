@@ -4,6 +4,16 @@ import { apiClient } from "@/lib/api";
 import { API, TIMING } from "@/lib/constants";
 import type { ConnectionStatus } from "@/types/chat";
 
+type HealthPayload = {
+  status?: string;
+  model?: string;
+  /** The first version of the server used this name. */
+  ollama?: string;
+};
+
+const modelState = (payload?: HealthPayload) =>
+  payload?.model ?? payload?.ollama;
+
 /** Polls the health endpoint so the chat can show a live status. */
 export const useConnectionStatus = (): ConnectionStatus => {
   const [status, setStatus] = useState<ConnectionStatus>("checking");
@@ -14,24 +24,24 @@ export const useConnectionStatus = (): ConnectionStatus => {
 
     const check = async () => {
       try {
-        const { data } = await apiClient.get<{
-          status: string;
-          ollama?: string;
-        }>(API.healthEndpoint, { timeout: TIMING.healthCheckTimeout });
+        const { data } = await apiClient.get<HealthPayload>(
+          API.healthEndpoint,
+          { timeout: TIMING.healthCheckTimeout }
+        );
         if (cancelled) return;
 
         setStatus(
-          data.status === "UP" && data.ollama === "reachable"
+          data.status === "UP" && modelState(data) === "reachable"
             ? "online"
             : "offline"
         );
       } catch (error) {
         if (cancelled) return;
 
-        const axiosError = error as AxiosError<{ ollama?: string }>;
+        const axiosError = error as AxiosError<HealthPayload>;
         setStatus(
-          axiosError.response?.data?.ollama === "unreachable"
-            ? "ollama-offline"
+          modelState(axiosError.response?.data) === "unreachable"
+            ? "model-offline"
             : "offline"
         );
       } finally {

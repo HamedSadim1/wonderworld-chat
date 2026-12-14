@@ -43,19 +43,29 @@ export const exportConversation = async (
   const bucket = settings().bucket;
   const key = keyFor(conversationId);
 
+  // The link downloads a file; without this the browser shows raw JSON.
+  const fileName = `gesprek-${conversationId.slice(0, 8)}.json`;
+  const disposition = `attachment; filename="${fileName}"`;
+
   await getClient().send(
     new PutObjectCommand({
       Bucket: bucket,
       Key: key,
       Body: JSON.stringify({ conversationId, messages }, null, 2),
       ContentType: "application/json",
+      ContentDisposition: disposition,
       CacheControl: "private, max-age=0",
     })
   );
 
   const url = await getSignedUrl(
     getClient(),
-    new GetObjectCommand({ Bucket: bucket, Key: key }),
+    new GetObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      ResponseContentDisposition: disposition,
+      ResponseContentType: "application/json",
+    }),
     { expiresIn: 3600 }
   );
 

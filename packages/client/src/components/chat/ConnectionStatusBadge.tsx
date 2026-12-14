@@ -23,10 +23,10 @@ const statusConfig: Record<ConnectionStatus, StatusConfig> = {
     label: NL.connection.offline,
     description: NL.connection.offlineDescription,
   },
-  "ollama-offline": {
+  "model-offline": {
     dot: "bg-orange",
-    label: NL.connection.ollamaOffline,
-    description: NL.connection.ollamaOfflineDescription,
+    label: NL.connection.modelOffline,
+    description: NL.connection.modelOfflineDescription,
   },
 };
 
@@ -34,6 +34,10 @@ type ConnectionStatusBadgeProps = {
   status: ConnectionStatus;
 };
 
+/**
+ * One quiet status mark. The dot carries the colour; the words show from the
+ * small breakpoint up, so the header stays small on a phone.
+ */
 export const ConnectionStatusBadge = ({
   status,
 }: ConnectionStatusBadgeProps) => {
@@ -41,7 +45,7 @@ export const ConnectionStatusBadge = ({
 
   return (
     <div
-      className="flex shrink-0 items-center gap-2 font-sans text-[0.8125rem] text-ink-soft"
+      className="flex shrink-0 items-center gap-1.5 px-1 font-sans text-xs text-ink-soft"
       title={currentStatus.description}
     >
       <span
@@ -49,7 +53,9 @@ export const ConnectionStatusBadge = ({
         aria-hidden="true"
       />
       <span>{currentStatus.label}</span>
-      <span className="sr-only">: {currentStatus.description}</span>
+      <span className="sr-only">
+        {NL.connection.label}: {currentStatus.label}
+      </span>
     </div>
   );
 };

@@ -214,14 +214,15 @@ The answer cache lives in the memory of one function instance. The conversation 
 
 The project is linked to the Neon project `stad-antwerpen` (branch `production`) through `neon.ts` and `.neon`. `neon deploy` applies the file and pulls the service values into `.env`. Run `npm install -g neon@latest` and `neon login` once.
 
-- `GET /api/health` reports `provider` and `database` (`postgres` or `memory`).
+- `GET /api/health` reports `model` (`reachable` or `unreachable`), `provider` and `database` (`postgres` or `memory`).
 - `GET /api/session` returns the user id of a Neon Auth token in the `Authorization: Bearer` header.
-- `GET /api/export?id=<conversationId>` writes the transcript to the `uploads` bucket and returns a signed link.
+- `GET /api/history?id=<conversationId>` returns the stored transcript, so a reload shows the conversation again.
+- `GET /api/export?id=<conversationId>` writes the transcript to the `uploads` bucket and returns a signed link. The link carries `Content-Disposition: attachment`, so the browser saves `gesprek-<id>.json` instead of showing raw JSON.
 - `POST /api/live?id=<conversationId>` returns a sealed live query and the Realtime URL.
 - `GET /api/function` calls the `hello` Neon Function.
 - Every route is one path segment after `/api`, because the hosting function only receives one. The conversation id travels in `?id=`.
 
-The chat header uses those routes: **Download gesprek** writes the transcript to the bucket and opens the signed link, **Inloggen** signs in with Neon Auth and sends the JWT with each question, and the green **Live** badge appears once Neon Realtime follows the stored transcript. The conversation id is kept in `localStorage`, so a second tab on the same browser follows the same conversation.
+The chat header uses those routes: **Download** writes the transcript to the bucket and opens the signed link, **Inloggen** opens a modal dialog that signs in with Neon Auth and sends the JWT with each question, and the green **Live** mark appears once Neon Realtime follows the stored transcript. **Nieuw** starts a conversation with a fresh id. The conversation id is kept in `localStorage`, so a second tab on the same browser follows the same conversation, and a reload reads the transcript back through `/api/history`.
 
 The AI Gateway answers on the free plan with `403 paid_plan_required`, so `LLM_PROVIDER="neon"` needs a paid Neon plan. Until then the demo keeps using Pollinations.
 

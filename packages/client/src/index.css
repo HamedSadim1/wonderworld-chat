@@ -61,6 +61,8 @@
 @layer base {
   html {
     color-scheme: light;
+    /* The scrollbar keeps its room, so a modal never shifts the page. */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -73,6 +75,11 @@
   ::before,
   ::after {
     border-color: var(--color-hairline);
+  }
+
+  /* A modal panel holds the page behind it still. */
+  html:has(dialog[open]) {
+    overflow: hidden;
   }
 
   :focus-visible {

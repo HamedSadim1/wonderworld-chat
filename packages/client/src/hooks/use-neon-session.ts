@@ -1,10 +1,32 @@
 import { useCallback, useEffect, useState } from "react";
-import { authClient, isAuthConfigured } from "@/lib/neon";
+import { authClient } from "@/lib/neon";
+import { NL } from "@/lib/locales/nl";
 
 export type NeonUser = {
   name: string;
   email: string;
 };
+
+/** Turn an Auth error into a short Dutch sentence. */
+const translateError = (message: string): string => {
+  const text = message.toLowerCase();
+
+  if (text.includes("already")) return NL.chat.authEmailTaken;
+  if (text.includes("at least") || text.includes("too short")) {
+    return NL.chat.authPasswordShort;
+  }
+  if (text.includes("invalid") || text.includes("incorrect")) {
+    return text.includes("password")
+      ? NL.chat.authWrongPassword
+      : NL.chat.authInvalidEmail;
+  }
+  return NL.chat.authGenericError;
+};
+
+const readUser = (data: {
+  user?: { name: string; email: string } | null;
+}): NeonUser | null =>
+  data.user ? { name: data.user.name, email: data.user.email } : null;
 
 /**
  * The Neon Auth session of this browser. Sign-up and sign-in use the branch
@@ -15,16 +37,11 @@ export const useNeonSession = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const describe = (): string =>
-    isAuthConfigured ? "" : "Geen Neon Auth URL in deze build.";
-
   const refresh = useCallback(async () => {
     if (!authClient) return;
     try {
       const { data } = await authClient.getSession();
-      setUser(
-        data?.user ? { name: data.user.name, email: data.user.email } : null
-      );
+      setUser(readUser(data ?? {}));
     } catch (sessionError) {
       console.error(sessionError);
     }
@@ -38,10 +55,7 @@ export const useNeonSession = () => {
     void authClient
       .getSession()
       .then(({ data }) => {
-        if (cancelled) return;
-        setUser(
-          data?.user ? { name: data.user.name, email: data.user.email } : null
-        );
+        if (!cancelled) setUser(readUser(data ?? {}));
       })
       .catch((sessionError: unknown) => {
         console.error(sessionError);
@@ -55,7 +69,7 @@ export const useNeonSession = () => {
   const signIn = useCallback(
     async (email: string, password: string) => {
       if (!authClient) {
-        setError(describe());
+        setError(NL.chat.authGenericError);
         return false;
       }
 
@@ -66,15 +80,19 @@ export const useNeonSession = () => {
           email,
           password,
         });
-        if (authError)
-          throw new Error(authError.message ?? "Inloggen lukte niet");
+        if (authError) {
+          console.error(authError);
+          setError(translateError(authError.message ?? ""));
+          return false;
+        }
         await refresh();
         return true;
       } catch (signInError) {
+        console.error(signInError);
         setError(
-          signInError instanceof Error
-            ? signInError.message
-            : "Inloggen lukte niet"
+          translateError(
+            signInError instanceof Error ? signInError.message : ""
+          )
         );
         return false;
       } finally {
@@ -87,7 +105,7 @@ export const useNeonSession = () => {
   const signUp = useCallback(
     async (name: string, email: string, password: string) => {
       if (!authClient) {
-        setError(describe());
+        setError(NL.chat.authGenericError);
         return false;
       }
 
@@ -100,15 +118,18 @@ export const useNeonSession = () => {
           password,
         });
         if (authError) {
-          throw new Error(authError.message ?? "Registreren lukte niet");
+          console.error(authError);
+          setError(translateError(authError.message ?? ""));
+          return false;
         }
         await refresh();
         return true;
       } catch (signUpError) {
+        console.error(signUpError);
         setError(
-          signUpError instanceof Error
-            ? signUpError.message
-            : "Registreren lukte niet"
+          translateError(
+            signUpError instanceof Error ? signUpError.message : ""
+          )
         );
         return false;
       } finally {
