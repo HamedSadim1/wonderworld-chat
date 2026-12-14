@@ -167,6 +167,21 @@ export const NL = {
       "Ik kan je locatie niet ophalen. In welk district ben je? Dan noem ik het juiste loket.",
     locationUnavailable:
       "Je browser ondersteunt geen locatie. In welk district ben je? Dan noem ik het juiste loket.",
+    slotsTitle: "Vrije tijdsloten",
+    slotsSelectLoket:
+      "Kies een loket en een dag. Dan zie je welke momenten vrij zijn.",
+    slotsLoket: "Loket",
+    slotsFree: "vrij",
+    slotsBusy: "vol",
+    slotsPickPrompt: "Kies een vrij moment in de lijst.",
+    slotsPicked: (time: string) =>
+      `${time} is vrij. Boek dat moment op antwerpen.be.`,
+    slotsBook: "Boek je afspraak op antwerpen.be",
+    slotsNone:
+      "Voor dit loket staan er geen uren in de gegevens. Bekijk de vrije momenten op antwerpen.be.",
+    slotsNote:
+      "Let op: dit zijn voorbeeldmomenten uit de openingsuren van het loket. De echte vrije uren zie je bij het boeken op antwerpen.be.",
+    slotsClose: "Sluit de tijdsloten",
     nearestLoketAnswer: (
       hits: { name: string; address: string; distance: string }[]
     ) => {

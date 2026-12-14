@@ -5,16 +5,13 @@ import { Button } from "../ui";
 import { ModelSelector } from "./ModelSelector";
 import { CHAT, TIMING } from "@/lib/constants";
 import { NL } from "@/lib/locales/nl";
-import type { ChatFormData } from "@/types/chat";
+import type { ChatFormData, ModelControls } from "@/types/chat";
 
 type Props = {
   onSubmit: (data: ChatFormData) => Promise<void>;
   isLoading?: boolean;
   disabled?: boolean;
-  models: readonly { value: string; label: string }[];
-  selectedModel?: string;
-  onModelChange?: (model: string) => void;
-};
+} & ModelControls;
 
 const ChatInput = ({
   onSubmit,

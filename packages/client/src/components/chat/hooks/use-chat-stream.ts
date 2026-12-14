@@ -36,6 +36,12 @@ const asksForNearestLoket = (prompt: string): boolean =>
   prompt.toLowerCase().includes("loket") &&
   /(dichtst|dichtbij|dichtste|buurt)/.test(prompt.toLowerCase());
 
+/** A question about booking a moment at a counter. */
+const asksForAppointment = (prompt: string): boolean =>
+  /afspraak|afsprake|tijdslot|tijdsslot|vrije (tijd|plek|moment|slot)|wanneer kan ik terecht/i.test(
+    prompt
+  );
+
 /**
  * Holds the conversation and the server-sent event stream.
  * A new question stops the previous request. A question that errors keeps the
@@ -53,6 +59,8 @@ export const useChatStream = () => {
   // The question that waits for a yes on the location.
   const [locationRequest, setLocationRequest] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+  // The panel with free moments, shown when a question is about an appointment.
+  const [showSlots, setShowSlots] = useState(false);
 
   // A stored transcript comes back after a reload. The server keeps it in
   // Neon Postgres; without a database the list is empty.
@@ -103,6 +111,8 @@ export const useChatStream = () => {
     setError("");
     setIsAssistantTyping(false);
     setIsStreaming(false);
+    setShowSlots(false);
+    setLocationRequest(null);
     focusChatTitle();
   }, []);
 
@@ -120,6 +130,8 @@ export const useChatStream = () => {
         setLocationRequest(prompt);
         return;
       }
+
+      if (asksForAppointment(prompt)) setShowSlots(true);
 
       try {
         setError("");
@@ -314,6 +326,8 @@ export const useChatStream = () => {
     );
   }, [locationRequest]);
 
+  const dismissSlots = useCallback(() => setShowSlots(false), []);
+
   /** No location: let the assistant ask for a district. */
   const declineLocation = useCallback(
     (model: string) => {
@@ -363,5 +377,7 @@ export const useChatStream = () => {
     isLocating,
     allowLocation,
     declineLocation,
+    showSlots,
+    dismissSlots,
   };
 };

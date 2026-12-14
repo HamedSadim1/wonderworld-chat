@@ -1,15 +1,12 @@
 import ChatInput from "./ChatInput";
 import { NL } from "@/lib/locales/nl";
-import type { ChatFormData } from "@/types/chat";
+import type { ChatFormData, ModelControls } from "@/types/chat";
 
 type ChatFooterProps = {
   onSubmit: (data: ChatFormData) => Promise<void>;
   isLoading: boolean;
   disabled?: boolean;
-  models: readonly { value: string; label: string }[];
-  selectedModel?: string;
-  onModelChange?: (model: string) => void;
-};
+} & ModelControls;
 
 export const ChatFooter = ({
   onSubmit,

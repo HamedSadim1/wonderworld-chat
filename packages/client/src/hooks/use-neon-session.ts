@@ -66,8 +66,13 @@ export const useNeonSession = () => {
     };
   }, []);
 
-  const signIn = useCallback(
-    async (email: string, password: string) => {
+  /** One path for sign-in and sign-up: busy, error text and refresh. */
+  const runAuth = useCallback(
+    async (
+      request: (
+        client: NonNullable<typeof authClient>
+      ) => Promise<{ error: { message?: string } | null }>
+    ): Promise<boolean> => {
       if (!authClient) {
         setError(NL.chat.authGenericError);
         return false;
@@ -76,10 +81,7 @@ export const useNeonSession = () => {
       setBusy(true);
       setError("");
       try {
-        const { error: authError } = await authClient.signIn.email({
-          email,
-          password,
-        });
+        const { error: authError } = await request(authClient);
         if (authError) {
           console.error(authError);
           setError(translateError(authError.message ?? ""));
@@ -87,12 +89,10 @@ export const useNeonSession = () => {
         }
         await refresh();
         return true;
-      } catch (signInError) {
-        console.error(signInError);
+      } catch (failure) {
+        console.error(failure);
         setError(
-          translateError(
-            signInError instanceof Error ? signInError.message : ""
-          )
+          translateError(failure instanceof Error ? failure.message : "")
         );
         return false;
       } finally {
@@ -102,41 +102,16 @@ export const useNeonSession = () => {
     [refresh]
   );
 
-  const signUp = useCallback(
-    async (name: string, email: string, password: string) => {
-      if (!authClient) {
-        setError(NL.chat.authGenericError);
-        return false;
-      }
+  const signIn = useCallback(
+    (email: string, password: string) =>
+      runAuth((client) => client.signIn.email({ email, password })),
+    [runAuth]
+  );
 
-      setBusy(true);
-      setError("");
-      try {
-        const { error: authError } = await authClient.signUp.email({
-          name,
-          email,
-          password,
-        });
-        if (authError) {
-          console.error(authError);
-          setError(translateError(authError.message ?? ""));
-          return false;
-        }
-        await refresh();
-        return true;
-      } catch (signUpError) {
-        console.error(signUpError);
-        setError(
-          translateError(
-            signUpError instanceof Error ? signUpError.message : ""
-          )
-        );
-        return false;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [refresh]
+  const signUp = useCallback(
+    (name: string, email: string, password: string) =>
+      runAuth((client) => client.signUp.email({ name, email, password })),
+    [runAuth]
   );
 
   const signOut = useCallback(async () => {

@@ -13,6 +13,43 @@ export type StreamRequest = {
   onChunk: (chunk: string) => void;
 };
 
+/**
+ * Read a stream line by line. The last piece often arrives without a newline,
+ * so it is handled after the loop. A handler that returns false stops the read
+ * and cancels the body, which ends the connection early.
+ */
+const readLines = async (
+  response: globalThis.Response,
+  onLine: (line: string) => boolean | void,
+  emptyMessage: string
+): Promise<void> => {
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error(emptyMessage);
+
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed && onLine(trimmed) === false) {
+        await reader.cancel();
+        return;
+      }
+    }
+  }
+
+  const rest = buffer.trim();
+  if (rest && onLine(rest) === false) await reader.cancel();
+};
+
 const streamOllama = async ({
   messages,
   model,
@@ -54,36 +91,22 @@ const streamOllama = async ({
     );
   }
 
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error("Ollama returned an empty response");
-
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\n");
-    buffer = lines.pop() ?? "";
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed) continue;
-
+  await readLines(
+    response,
+    (line) => {
       let chunk: { message?: { content?: string }; error?: string };
       try {
-        chunk = JSON.parse(trimmed) as typeof chunk;
+        chunk = JSON.parse(line) as typeof chunk;
       } catch {
         logger.warn("Skipped a line from the Ollama stream");
-        continue;
+        return;
       }
 
       if (chunk.error) throw new Error(`Ollama error: ${chunk.error}`);
       if (chunk.message?.content) onChunk(chunk.message.content);
-    }
-  }
+    },
+    "Ollama returned an empty response"
+  );
 };
 
 /** The hosted providers answer in the OpenAI chat-completions shape. */
@@ -131,26 +154,13 @@ const streamOpenAICompatible = async ({
     );
   }
 
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error("The model returned an empty response");
+  await readLines(
+    response,
+    (line) => {
+      if (!line.startsWith("data: ")) return;
 
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\n");
-    buffer = lines.pop() ?? "";
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith("data: ")) continue;
-
-      const payload = trimmed.slice(6);
-      if (payload === "[DONE]") return;
+      const payload = line.slice(6);
+      if (payload === "[DONE]") return false;
 
       let event: {
         choices?: { delta?: { content?: string } }[];
@@ -161,7 +171,7 @@ const streamOpenAICompatible = async ({
         event = JSON.parse(payload) as typeof event;
       } catch {
         logger.warn("Skipped a line from the model stream");
-        continue;
+        return;
       }
 
       if (event.error) {
@@ -174,8 +184,9 @@ const streamOpenAICompatible = async ({
 
       const content = event.choices?.[0]?.delta?.content ?? "";
       if (content) onChunk(content);
-    }
-  }
+    },
+    "The model returned an empty response"
+  );
 };
 
 /** Stream one answer, from Ollama locally or from a hosted OpenAI-style API. */

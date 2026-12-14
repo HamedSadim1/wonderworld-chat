@@ -6,6 +6,7 @@ import { ErrorBanner } from "./ErrorBanner";
 import { SuggestedPrompts } from "./SuggestedPrompts";
 import { ChatFooter } from "./ChatFooter";
 import { LocationRequest } from "./LocationRequest";
+import { SlotPicker } from "./SlotPicker";
 import { useChatStream } from "./hooks/use-chat-stream";
 import { useConnectionStatus } from "./hooks/use-connection-status";
 import { useLiveTranscript } from "./hooks/use-live-transcript";
@@ -37,6 +38,8 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
     isLocating,
     allowLocation,
     declineLocation,
+    showSlots,
+    dismissSlots,
   } = useChatStream();
 
   // One subscription for the whole conversation; it must not restart while
@@ -140,6 +143,8 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
           onDecline={() => declineLocation(selectedModel)}
         />
       )}
+
+      {showSlots && !locationRequest && <SlotPicker onClose={dismissSlots} />}
 
       <ChatFooter
         onSubmit={handleSubmit}

@@ -4,6 +4,7 @@ import { PROMPT_LIMITS } from "../../shared/index.js";
 import { chatService } from "../services/chat.service.js";
 import { readUserId } from "../middleware/auth.js";
 import { logger } from "../lib/logger.js";
+import { conversationIdSchema } from "../lib/schemas.js";
 import { sendEvent, setSseHeaders, startHeartbeat } from "../lib/sse.js";
 
 const chatSchema = z.object({
@@ -15,7 +16,7 @@ const chatSchema = z.object({
       PROMPT_LIMITS.max,
       `Prompt is too long (max ${PROMPT_LIMITS.max} characters)`
     ),
-  conversationId: z.string().uuid(),
+  conversationId: conversationIdSchema,
   model: z.string().min(1).optional(),
 });
 

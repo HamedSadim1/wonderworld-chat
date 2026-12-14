@@ -1,5 +1,5 @@
 import express, { type Request, type Response } from "express";
-import z from "zod";
+import { conversationIdSchema } from "./lib/schemas.js";
 import { API_ROUTES } from "../shared/index.js";
 import { chatController } from "./controllers/chat.controller.js";
 import { logger } from "./lib/logger.js";
@@ -25,7 +25,6 @@ import { isAuthEnabled, readUserId } from "./middleware/auth.js";
 import { chatRateLimiter } from "./middleware/rateLimiter.js";
 
 const router = express.Router();
-const conversationIdSchema = z.string().uuid();
 
 /**
  * Read the conversation id from `?id=`. The hosting only forwards one path
