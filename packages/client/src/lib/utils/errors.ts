@@ -18,3 +18,20 @@ export const getFriendlyErrorMessage = (error: unknown): string => {
 
   return error.message;
 };
+
+/** Turn an Auth error message into a short Dutch sentence. */
+export const translateAuthError = (message: string): string => {
+  const text = message.toLowerCase();
+
+  if (text.includes("already")) return NL.chat.authEmailTaken;
+  if (text.includes("at least") || text.includes("too short")) {
+    return NL.chat.authPasswordShort;
+  }
+  if (text.includes("invalid") || text.includes("incorrect")) {
+    return text.includes("password")
+      ? NL.chat.authWrongPassword
+      : NL.chat.authInvalidEmail;
+  }
+
+  return NL.chat.authGenericError;
+};

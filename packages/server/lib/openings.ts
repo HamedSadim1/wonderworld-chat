@@ -1,35 +1,8 @@
-import {
-  LOKETTEN,
-  WEEKDAYS,
-  type Loket,
-  type WeekdayKey,
-} from "../../shared/index.js";
-import { brusselsDate } from "./dates.js";
-
-const nlWeekday = (date: Date) => brusselsDate(date, { weekday: "long" });
-
-const shortDate = (date: Date) =>
-  brusselsDate(date, { day: "numeric", month: "long" });
+import { LOKETTEN, WEEKDAYS, type Loket } from "../../shared/index.js";
+import { nlWeekday, shortDate, weekdayKey } from "./dates.js";
 
 const label = (offset: number) =>
   offset === 0 ? "vandaag" : offset === 1 ? "morgen" : "overmorgen";
-
-/** `Date.getDay()` counts from Sunday; the week type counts from Monday. */
-const weekdayKey = (date: Date): WeekdayKey => {
-  const name = brusselsDate(date, { weekday: "short" }, "en-US");
-
-  const map: Record<string, WeekdayKey> = {
-    Sun: "zo",
-    Mon: "ma",
-    Tue: "di",
-    Wed: "wo",
-    Thu: "do",
-    Fri: "vr",
-    Sat: "za",
-  };
-
-  return map[name] ?? "zo";
-};
 
 const range = (value: { start: number; end: number }) =>
   `${value.start}–${value.end}`;

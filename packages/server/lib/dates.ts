@@ -1,3 +1,5 @@
+import type { WeekdayKey } from "../../shared/index.js";
+
 const TIME_ZONE = "Europe/Brussels";
 
 /**
@@ -21,3 +23,31 @@ export const formatDayOffset = (offsetDays: number): string =>
     month: "long",
     year: "numeric",
   });
+
+/** The weekday of a date in a sentence: "maandag". */
+export const nlWeekday = (date: Date): string =>
+  brusselsDate(date, { weekday: "long" });
+
+/** A day and month, for a sentence: "15 december". */
+export const shortDate = (date: Date): string =>
+  brusselsDate(date, { day: "numeric", month: "long" });
+
+/**
+ * The key of a date in the week type. `Date.getDay()` counts from Sunday, the
+ * week type from Monday.
+ */
+export const weekdayKey = (date: Date): WeekdayKey => {
+  const name = brusselsDate(date, { weekday: "short" }, "en-US");
+
+  const map: Record<string, WeekdayKey> = {
+    Sun: "zo",
+    Mon: "ma",
+    Tue: "di",
+    Wed: "wo",
+    Thu: "do",
+    Fri: "vr",
+    Sat: "za",
+  };
+
+  return map[name] ?? "zo";
+};

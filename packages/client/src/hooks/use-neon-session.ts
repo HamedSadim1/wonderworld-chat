@@ -1,32 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { authClient } from "@/lib/neon";
 import { NL } from "@/lib/locales/nl";
+import { readNeonUser, translateAuthError, type NeonUser } from "@/lib/utils";
 
-export type NeonUser = {
-  name: string;
-  email: string;
-};
-
-/** Turn an Auth error into a short Dutch sentence. */
-const translateError = (message: string): string => {
-  const text = message.toLowerCase();
-
-  if (text.includes("already")) return NL.chat.authEmailTaken;
-  if (text.includes("at least") || text.includes("too short")) {
-    return NL.chat.authPasswordShort;
-  }
-  if (text.includes("invalid") || text.includes("incorrect")) {
-    return text.includes("password")
-      ? NL.chat.authWrongPassword
-      : NL.chat.authInvalidEmail;
-  }
-  return NL.chat.authGenericError;
-};
-
-const readUser = (data: {
-  user?: { name: string; email: string } | null;
-}): NeonUser | null =>
-  data.user ? { name: data.user.name, email: data.user.email } : null;
+export type { NeonUser };
 
 /**
  * The Neon Auth session of this browser. Sign-up and sign-in use the branch
@@ -41,7 +18,7 @@ export const useNeonSession = () => {
     if (!authClient) return;
     try {
       const { data } = await authClient.getSession();
-      setUser(readUser(data ?? {}));
+      setUser(readNeonUser(data ?? {}));
     } catch (sessionError) {
       console.error(sessionError);
     }
@@ -55,7 +32,7 @@ export const useNeonSession = () => {
     void authClient
       .getSession()
       .then(({ data }) => {
-        if (!cancelled) setUser(readUser(data ?? {}));
+        if (!cancelled) setUser(readNeonUser(data ?? {}));
       })
       .catch((sessionError: unknown) => {
         console.error(sessionError);
@@ -84,7 +61,7 @@ export const useNeonSession = () => {
         const { error: authError } = await request(authClient);
         if (authError) {
           console.error(authError);
-          setError(translateError(authError.message ?? ""));
+          setError(translateAuthError(authError.message ?? ""));
           return false;
         }
         await refresh();
@@ -92,7 +69,7 @@ export const useNeonSession = () => {
       } catch (failure) {
         console.error(failure);
         setError(
-          translateError(failure instanceof Error ? failure.message : "")
+          translateAuthError(failure instanceof Error ? failure.message : "")
         );
         return false;
       } finally {

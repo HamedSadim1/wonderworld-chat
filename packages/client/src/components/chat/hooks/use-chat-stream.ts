@@ -3,44 +3,22 @@ import { API } from "@/lib/constants";
 import { nearestLoketten } from "@/lib/geo";
 import { NL } from "@/lib/locales/nl";
 import { notificationAudio, playAudioSafe, popAudio } from "@/lib/audio";
-import { focusChatTitle, getFriendlyErrorMessage } from "@/lib/utils";
+import {
+  focusChatTitle,
+  getFriendlyErrorMessage,
+  isAppointmentQuestion,
+  isNearestLoketQuestion,
+  loadConversationId,
+  saveConversationId,
+} from "@/lib/utils";
 import { getAuthHeaders } from "@/lib/neon";
 import type { ChatFormData, Message } from "@/types/chat";
-
-const CONVERSATION_KEY = "stad-antwerpen-conversation";
-
-/**
- * One conversation per browser, shared by every tab, so a second tab can
- * follow the stored transcript through Neon Realtime.
- */
-const getConversationId = (): string => {
-  try {
-    const stored = window.localStorage.getItem(CONVERSATION_KEY);
-    if (stored) return stored;
-    const created = crypto.randomUUID();
-    window.localStorage.setItem(CONVERSATION_KEY, created);
-    return created;
-  } catch {
-    return crypto.randomUUID();
-  }
-};
 
 type SubmitOptions = {
   appendUserMessage?: boolean;
   /** Set when the visitor said no to the location question. */
   skipLocationPrompt?: boolean;
 };
-
-/** A question only a position can answer well. */
-const asksForNearestLoket = (prompt: string): boolean =>
-  prompt.toLowerCase().includes("loket") &&
-  /(dichtst|dichtbij|dichtste|buurt)/.test(prompt.toLowerCase());
-
-/** A question about booking a moment at a counter. */
-const asksForAppointment = (prompt: string): boolean =>
-  /afspraak|afsprake|tijdslot|tijdsslot|vrije (tijd|plek|moment|slot)|wanneer kan ik terecht/i.test(
-    prompt
-  );
 
 /**
  * Holds the conversation and the server-sent event stream.
@@ -53,7 +31,7 @@ export const useChatStream = () => {
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState("");
 
-  const [conversationId, setConversationId] = useState(getConversationId);
+  const [conversationId, setConversationId] = useState(loadConversationId);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // The question that waits for a yes on the location.
@@ -100,11 +78,7 @@ export const useChatStream = () => {
     abortControllerRef.current = null;
 
     const next = crypto.randomUUID();
-    try {
-      window.localStorage.setItem(CONVERSATION_KEY, next);
-    } catch {
-      // A browser that blocks storage still gets a new conversation.
-    }
+    saveConversationId(next);
 
     setConversationId(next);
     setMessages([]);
@@ -125,13 +99,13 @@ export const useChatStream = () => {
       }: SubmitOptions = {}
     ) => {
       // A nearest-loket question waits for the location question first.
-      if (!skipLocationPrompt && asksForNearestLoket(prompt)) {
+      if (!skipLocationPrompt && isNearestLoketQuestion(prompt)) {
         setError("");
         setLocationRequest(prompt);
         return;
       }
 
-      if (asksForAppointment(prompt)) setShowSlots(true);
+      if (isAppointmentQuestion(prompt)) setShowSlots(true);
 
       try {
         setError("");

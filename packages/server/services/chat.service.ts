@@ -15,6 +15,7 @@ import { renderCityData } from "../lib/city-data.js";
 import { selectContext } from "../lib/context.js";
 import { formatDayOffset } from "../lib/dates.js";
 import { sendEvent } from "../lib/sse.js";
+import { splitForStream } from "../lib/text.js";
 import { resolveModel, streamAnswer } from "./model.service.js";
 
 type InstructionsCache = {
@@ -24,9 +25,6 @@ type InstructionsCache = {
 };
 
 let instructionsCache: InstructionsCache | null = null;
-
-/** Split an answer into pieces that keep their whitespace, so markdown stays intact. */
-const toStreamParts = (text: string) => text.match(/\S+\s*/g) ?? [];
 
 const responseCache = new LRUCache<string, string>({
   max: config.chat.maxCacheEntries,
@@ -116,7 +114,7 @@ export const chatService = {
 
       // Play the cached answer back at a reading pace, so it looks the same as
       // a fresh answer.
-      for (const part of toStreamParts(cached)) {
+      for (const part of splitForStream(cached)) {
         if (res.writableEnded) break;
         sendEvent(res, { chunk: part });
         await new Promise((resolve) => setTimeout(resolve, 12));

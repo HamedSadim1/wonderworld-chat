@@ -2,21 +2,13 @@ import path from "path";
 import dotenv from "dotenv";
 import z from "zod";
 import { DEFAULT_MODEL } from "../shared/index.js";
+import { normalizeBaseUrl, preprocessNumber } from "./lib/env.js";
 
 // Load .env before the schema reads process.env. `neon deploy` writes the Neon
 // services into the repository root, and a local server starts in its own
 // package folder, so both places are read. Existing values win.
 dotenv.config();
 dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
-
-const normalizeBaseUrl = (url: string): string => url.replace(/\/$/, "");
-
-const preprocessNumber = <T extends z.ZodTypeAny>(schema: T) =>
-  z.preprocess((value) => {
-    if (value === undefined || value === "") return undefined;
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : undefined;
-  }, schema);
 
 const configSchema = z.object({
   port: preprocessNumber(z.number().int().positive().default(3000)),

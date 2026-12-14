@@ -74,7 +74,13 @@ This is not an official City of Antwerp channel. The official A logo and the cit
   - `ChatHeader.tsx`, `ConnectionStatusBadge.tsx`, `ErrorBanner.tsx`, `SuggestedPrompts.tsx`.
 - **Styling**: `src/index.css` defines the tokens (red `#C41230`, deep red, paper, ink, orange signal, green status), the `.prose-guide` markdown styling and the thin scrollbar. One font family, no dark theme.
 - **Motion**: one ease-out curve, `cubic-bezier(0.23, 1, 0.32, 1)`, at 150ms for small surfaces such as the model menu. The landing fades each section in once (320ms) through `components/landing/Reveal.tsx`, and the hero staggers in five steps. Keyboard highlights and focus rings do not animate. Everything has a static fallback under `prefers-reduced-motion`. The audit is in `animation-plans/`.
-- **Helpers**: `src/lib/utils/` holds `cn`, `formatHours`, `formatTime`, `getView`, `getPromptFromHash`, `getFriendlyErrorMessage`, `canAnimate`, `focusChatTitle` and `applyThemeColor`. Code imports them from `@/lib/utils`, which re-exports every module. `src/lib/geo.ts` holds the distance between two points and the nearest counters, using the coordinates in the shared counter list. `src/lib/slots.ts` turns the opening hours into slots per day.
+- **Helpers**: every small function lives in `src/lib/utils/` and is imported from `@/lib/utils`, which re-exports all modules:
+  - `errors.ts`: `getFriendlyErrorMessage` and `translateAuthError`.
+  - `intents.ts`: `isNearestLoketQuestion` and `isAppointmentQuestion`, the two questions that open a panel.
+  - `storage.ts`: `readConversationId`, `saveConversationId` and `loadConversationId`.
+  - `auth.ts`: the `NeonUser` type and `readNeonUser`.
+  - `format.ts`, `route.ts`, `motion.ts`, `theme.ts`, `focus.ts` and `class-names.ts`: the rest.
+    `src/lib/geo.ts` holds the distance between two points and the nearest counters, using the coordinates in the shared counter list. `src/lib/slots.ts` turns the opening hours into slots per day.
 - **Time slots**: `hooks/use-chat-stream.ts` spots a question about an appointment and shows `SlotPicker.tsx`. The visitor picks a counter and a day; the free times come from `slots.ts`. The note under the grid says the marks are an example and that the real free hours are on antwerpen.be.
 - **Nearest counter**: `hooks/use-chat-stream.ts` spots a question with "loket" and a word such as "dichtst", "dichtbij" or "buurt". It holds the question, shows `LocationRequest.tsx`, and asks the browser for a position only after a yes. The answer names the closest counter, the distance in a straight line and the second closest one, because a straight line can cross the river. A no, a block or a browser without location support sends the question to the server, and the assistant asks for a district. This answer is computed in the browser and is not stored in the conversation.
 - **Config**:
@@ -96,6 +102,7 @@ This is not an official City of Antwerp channel. The official A logo and the cit
 - **Small context**: `lib/context.ts` sends only the parts of the data file that the question needs, at most three sections plus the opening hours. A small model loses the right line in a long prompt, so less text gives better answers and faster replies. When no section matches, the server sends the whole file.
 - **Computed hours**: `lib/openings.ts` builds the hours from the shared counter list, then writes one line per counter and the state of every counter for today, tomorrow and the day after. The model gets the date and the open counters together, so it does not have to work out which weekday a date is.
 - **Data blocks**: `lib/city-data.ts` fills the placeholders in the data file with the contact list, the district table, the counter table, the price table and the hours. The counters, the prices and the contact details live in `packages/shared/index.ts`; the markdown keeps the text around them.
+- **Server helpers**: `lib/env.ts` reads numbers from the environment, `lib/text.ts` folds text and splits a replayed answer, `lib/dates.ts` formats dates in Brussels, and `lib/schemas.ts` holds the validation both routes use.
 - **Prompts** (`prompts/`):
   - `chatbox.ts`: the assistant role and rules, with a `{{cityInfo}}` placeholder. The rules keep days, hours and prices literal, so "ma - za" never becomes "ma - zo".
   - `StadAntwerpen.md`: the city data the assistant may use, with placeholders for the facts that come from `packages/shared`. Change a counter, a price or a phone number there, not in the markdown.
