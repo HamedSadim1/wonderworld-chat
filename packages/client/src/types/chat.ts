@@ -18,9 +18,5 @@ export type ModelControls = {
   onModelChange?: (model: string) => void;
 };
 
-export type ChatResponse = {
-  message: string;
-};
-
 export type ConnectionStatus =
   "checking" | "online" | "offline" | "model-offline";

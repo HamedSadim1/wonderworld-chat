@@ -1,7 +1,7 @@
 const CONVERSATION_KEY = "stad-antwerpen-conversation";
 
 /** The conversation of this browser, or null before the first question. */
-export const readConversationId = (): string | null => {
+const readConversationId = (): string | null => {
   try {
     return window.localStorage.getItem(CONVERSATION_KEY);
   } catch {

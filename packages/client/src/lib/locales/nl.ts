@@ -127,7 +127,6 @@ export const NL = {
     } stadsloketten en ${
       CITY.loketten.filter((loket) => loket.type === "regioloket").length
     } regioloketten. Elk loket werkt enkel op afspraak.`,
-    countersSubtitle: "Stadsloketten en regioloketten",
     countersExtra:
       "Regioloketten zijn op dinsdag en donderdag tot 20 u open en op zaterdagvoormiddag.",
     countersLink: "Alle loketten",

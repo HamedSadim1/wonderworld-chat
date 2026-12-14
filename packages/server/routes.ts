@@ -39,14 +39,6 @@ const parseConversationId = (req: Request, res: Response): string | null => {
   return parsed.data;
 };
 
-router.get("/", (req: Request, res: Response) => {
-  res.send("Hello from the server");
-});
-
-router.get("/api/hello", (req: Request, res: Response) => {
-  res.json({ message: "Hello from the API" });
-});
-
 router.get(API_ROUTES.health, async (req: Request, res: Response) => {
   if (await isModelReachable()) {
     res.json({

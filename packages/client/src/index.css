@@ -37,27 +37,6 @@
   }
 }
 
-@theme inline {
-  --color-background: var(--color-paper);
-  --color-foreground: var(--color-ink);
-  --color-card: var(--color-sheet);
-  --color-card-foreground: var(--color-ink);
-  --color-popover: var(--color-sheet);
-  --color-popover-foreground: var(--color-ink);
-  --color-primary: var(--color-red);
-  --color-primary-foreground: var(--color-sheet);
-  --color-secondary: var(--color-sunk);
-  --color-secondary-foreground: var(--color-ink);
-  --color-muted: var(--color-sunk);
-  --color-muted-foreground: var(--color-ink-muted);
-  --color-accent: var(--color-sunk);
-  --color-accent-foreground: var(--color-ink);
-  --color-destructive: var(--color-red-deep);
-  --color-border: var(--color-hairline);
-  --color-input: var(--color-hairline);
-  --color-ring: var(--color-red);
-}
-
 @layer base {
   html {
     color-scheme: light;

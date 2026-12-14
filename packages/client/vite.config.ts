@@ -11,7 +11,7 @@ export default defineConfig({
         target: "http://localhost:3000",
         changeOrigin: true,
       },
-      // /api/hello => http://localhost:3000/api/hello
+      // /api/chat => http://localhost:3000/api/chat
     },
   },
   resolve: {
