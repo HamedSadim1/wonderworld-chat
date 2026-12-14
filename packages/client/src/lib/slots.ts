@@ -1,7 +1,5 @@
+import type { WeekdayKey } from "@shared";
 import { CITY } from "./constants";
-
-/** One opening range of a counter, in minutes after midnight. */
-type OpenRange = { day: string; start: number; end: number };
 
 export type Slot = { time: string; free: boolean };
 
@@ -11,32 +9,21 @@ export type SlotDay = {
   slots: Slot[];
 };
 
-const DAY_KEYS = ["zo", "ma", "di", "wo", "do", "vr", "za"] as const;
+/** `Date.getDay()` counts from Sunday, the week type from Monday. */
+const DAY_KEYS: readonly WeekdayKey[] = [
+  "zo",
+  "ma",
+  "di",
+  "wo",
+  "do",
+  "vr",
+  "za",
+];
 
 const SLOT_MINUTES = 30;
 const DAYS_AHEAD = 21;
 
-/** "ma 9–15" becomes 540 to 900 minutes on a Monday. */
-const parseHours = (hours: string): OpenRange[] => {
-  const ranges: OpenRange[] = [];
-
-  for (const part of hours.split("·")) {
-    const match = part
-      .trim()
-      .match(/^(ma|di|wo|do|vr|za|zo)\s+(\d{1,2})\s*[–-]\s*(\d{1,2})$/);
-    if (!match) continue;
-
-    ranges.push({
-      day: match[1] ?? "",
-      start: Number(match[2]) * 60,
-      end: Number(match[3]) * 60,
-    });
-  }
-
-  return ranges;
-};
-
-const formatTime = (minutes: number): string =>
+const formatClock = (minutes: number): string =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(
     minutes % 60
   ).padStart(2, "0")}`;
@@ -68,10 +55,7 @@ export const nextSlotDays = (
   now = new Date()
 ): SlotDay[] => {
   const loket = CITY.loketten.find((item) => item.name === loketName);
-  if (!loket) return [];
-
-  const ranges = parseHours(loket.hours);
-  if (ranges.length === 0) return [];
+  if (!loket?.hours) return [];
 
   const days: SlotDay[] = [];
   const cursor = new Date(now);
@@ -81,19 +65,19 @@ export const nextSlotDays = (
     const date = new Date(cursor);
     date.setDate(cursor.getDate() + step);
 
-    const weekday = DAY_KEYS[date.getDay()] ?? "";
-    const range = ranges.find((item) => item.day === weekday);
+    const weekday = DAY_KEYS[date.getDay()];
+    const range = weekday ? loket.hours[weekday] : null;
     if (!range) continue;
 
     const slots: Slot[] = [];
     const key = date.toISOString().slice(0, 10);
 
     for (
-      let minutes = range.start;
-      minutes + SLOT_MINUTES <= range.end;
+      let minutes = range.start * 60;
+      minutes + SLOT_MINUTES <= range.end * 60;
       minutes += SLOT_MINUTES
     ) {
-      const time = formatTime(minutes);
+      const time = formatClock(minutes);
       const start = new Date(date);
       start.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
 

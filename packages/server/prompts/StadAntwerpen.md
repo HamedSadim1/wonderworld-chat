@@ -4,29 +4,13 @@ Deze gegevens komen van antwerpen.be (december 2026). Gebruik alleen wat hier st
 
 ## Contact
 
-- Telefoon: 03 22 11 333, elke werkdag van 9 tot 17 uur.
-- E-mail: info@antwerpen.be
-- Website: https://www.antwerpen.be
-- Een probleem melden (afval, schade, overlast, lawaai): https://meldingen.antwerpen.be
-- Adressen en openingsuren van alle diensten: https://www.antwerpen.be/adressen-en-openingsuren
-- Afspraak of aanvraag: https://www.antwerpen.be/producten
+{{contact}}
 
 ## Districten
 
 Antwerpen heeft tien districten:
 
-| District                    | Postcode  |
-| --------------------------- | --------- |
-| Antwerpen                   | 2000–2050 |
-| Berchem                     | 2600      |
-| Berendrecht-Zandvliet-Lillo | 2040      |
-| Borgerhout                  | 2140      |
-| Borsbeek                    | 2150      |
-| Deurne                      | 2100      |
-| Ekeren                      | 2180      |
-| Hoboken                     | 2660      |
-| Merksem                     | 2170      |
-| Wilrijk                     | 2610      |
+{{districten}}
 
 Borsbeek hoort sinds 1 januari 2025 bij de stad Antwerpen.
 
@@ -34,21 +18,9 @@ Linkeroever is geen eigen district. Het hoort bij het district Antwerpen, postco
 
 ## Loketten
 
-Antwerpen heeft elf loketten: vier regioloketten (Antwerpen-Harmonie, Deurne, Merksem, Wilrijk) en zeven stadsloketten (Antwerpen-Linkeroever, Berchem, Berendrecht-Zandvliet-Lillo, Borgerhout, Borsbeek, Ekeren, Hoboken).
+{{lokettenIntro}}
 
-| Loket                       | Type       | Adres                                        |
-| --------------------------- | ---------- | -------------------------------------------- |
-| Antwerpen-Harmonie          | regioloket | Harmoniepark 1, 2018 Antwerpen               |
-| Deurne                      | regioloket | Maurice Dequeeckerplein 1, 2100 Deurne       |
-| Merksem                     | regioloket | Burgemeester Jozef Nolfplein 1, 2170 Merksem |
-| Wilrijk                     | regioloket | Bist 1, 2610 Wilrijk                         |
-| Antwerpen-Linkeroever       | stadsloket | Halewijnlaan 86A, 2050 Antwerpen             |
-| Berchem                     | stadsloket | Grotesteenweg 150, 2600 Berchem              |
-| Berendrecht-Zandvliet-Lillo | stadsloket | Antwerpsebaan 140-142, 2040 Bezali           |
-| Borgerhout                  | stadsloket | Moorkensplein 1, 2140 Borgerhout             |
-| Borsbeek                    | stadsloket | de Robianostraat 64, 2150 Borsbeek           |
-| Ekeren                      | stadsloket | Veltwijcklaan 31, 2180 Ekeren                |
-| Hoboken                     | stadsloket | Marneflaan 9, 2660 Hoboken                   |
+{{loketten}}
 
 - Elk loket werkt enkel op afspraak. Maak je afspraak via https://www.antwerpen.be/producten.
 - Je mag in elk loket terecht voor bijna elke aanvraag, ook als je in een ander district woont.
@@ -88,107 +60,7 @@ Antwerpen heeft elf loketten: vier regioloketten (Antwerpen-Harmonie, Deurne, Me
 - Alle zones en tarieven: https://www.antwerpen.be/info/5c518a7570e9e6235e7b91eb/parkeerzones-en-parkeertarieven
 - Bewonerszone en bewonerskaart: https://www.antwerpen.be/info/parkeren-bewonerszone en https://www.antwerpen.be/product/parkeervergunning-bewoners-bewonerskaart
 
-## Openingsuren loketten
-
-De uren komen van antwerpen.be (december 2026). Ze kunnen wijzigen. Op zon- en feestdagen zijn de loketten gesloten.
-
-### Antwerpen-Harmonie (regioloket)
-
-- maandag: 9–15
-- dinsdag: 12–20
-- woensdag: 8–17
-- donderdag: 12–20
-- vrijdag: 8–14
-- zaterdag: 8–12
-- zondag: gesloten
-
-### Deurne (regioloket)
-
-- maandag: 9–15
-- dinsdag: 12–20
-- woensdag: 8–17
-- donderdag: 12–20
-- vrijdag: 8–14
-- zaterdag: 8–12
-- zondag: gesloten
-
-### Merksem (regioloket)
-
-- maandag: 9–15
-- dinsdag: 12–20
-- woensdag: 8–17
-- donderdag: 12–20
-- vrijdag: 8–14
-- zaterdag: 8–12
-- zondag: gesloten
-
-### Wilrijk (regioloket)
-
-- maandag: 9–15
-- dinsdag: 12–20
-- woensdag: 8–17
-- donderdag: 12–20
-- vrijdag: 8–14
-- zaterdag: 8–12
-- zondag: gesloten
-
-### Antwerpen-Linkeroever (stadsloket)
-
-- maandag: 8–16
-- dinsdag: gesloten
-- woensdag: gesloten
-- donderdag: 12–20
-- vrijdag: gesloten
-- zaterdag: gesloten
-- zondag: gesloten
-
-### Berendrecht-Zandvliet-Lillo (stadsloket, Bezali)
-
-- maandag: gesloten
-- dinsdag: 8–16
-- woensdag: gesloten
-- donderdag: 12–20
-- vrijdag: gesloten
-- zaterdag: gesloten
-- zondag: gesloten
-
-### Borgerhout (stadsloket)
-
-- maandag: gesloten
-- dinsdag: gesloten
-- woensdag: 8–16
-- donderdag: 12–20
-- vrijdag: gesloten
-- zaterdag: gesloten
-- zondag: gesloten
-
-### Ekeren (stadsloket)
-
-- maandag: 8–16
-- dinsdag: 12–20
-- woensdag: 8–16
-- donderdag: gesloten
-- vrijdag: gesloten
-- zaterdag: gesloten
-- zondag: gesloten
-
-### Hoboken (stadsloket)
-
-- maandag: 8–16
-- dinsdag: gesloten
-- woensdag: 8–16
-- donderdag: 12–20
-- vrijdag: gesloten
-- zaterdag: gesloten
-- zondag: gesloten
-
-- Loket Berchem en loket Borsbeek: van deze twee loketten staan de uren niet in deze gegevens.
-
-- De vier regioloketten zijn op maandag extra open voor eID van 8 tot 9 uur en van 15 tot 17 uur, en op dinsdag en donderdag van 8 tot 12 uur.
-- Loket Antwerpen-Linkeroever: zonder afspraak kan je er alleen terecht voor een sorteerpas (A-kaart). Er is een zelfbedieningsloket tijdens de openingsuren.
-- Van loket Berchem en loket Borsbeek staan de uren niet in deze gegevens. Zeg dat je die uren niet hebt en verwijs naar https://www.antwerpen.be/loketten of 03 22 11 333.
-- De dag staat altijd bij de uren: zoek de regel van die dag bij het juiste loket. Zeg nooit dat een loket gesloten is als er bij die dag een uur staat.
-- Het is vandaag niet nodig om te zeggen dat een loket open is als het die dag gesloten is. Zeg dan duidelijk dat het gesloten is.
+{{openingsuren}}
 
 ## Documenten
 
@@ -200,7 +72,7 @@ De uren komen van antwerpen.be (december 2026). Ze kunnen wijzigen. Op zon- en f
 - Breng je huidige identiteitsdocument en je bankkaart of betaalapp mee.
 - Je kan aan het loket gratis een digitale foto laten nemen, of zelf een pasfoto meebrengen.
 - Haal de kaart af in hetzelfde loket, binnen 3 maanden. Breng je pincode en je oude kaart of het vervangdocument mee. Haal je de kaart niet af, dan wordt ze vernietigd en betaal je opnieuw.
-- Prijs: 26,30 euro. Spoedprocedure: 137,80 euro.
+- Prijs: zie de prijstabel.
 
 ### Kids-ID
 
@@ -210,7 +82,7 @@ De uren komen van antwerpen.be (december 2026). Ze kunnen wijzigen. Op zon- en f
 - Breng de vorige Kids-ID en het identiteitsdocument van de ouder of voogd mee.
 - De digitale foto aan het loket is gratis. Neem zelf een foto mee als je kind jonger is dan 4 jaar of niet stil kan zitten.
 - Haal de kaart af met de pincode, de vorige Kids-ID en je betaalkaart.
-- Prijs: 8,10 euro. Spoedprocedure: 110,60 euro.
+- Prijs: zie de prijstabel.
 
 ### Rijbewijs
 
@@ -220,27 +92,13 @@ De uren komen van antwerpen.be (december 2026). Ze kunnen wijzigen. Op zon- en f
 - Breng je identiteitskaart of vreemdelingenkaart mee, een pasfoto als je niet meer lijkt op je foto, en na een examen het formulier van het examencentrum. Voor categorie C en D: een medisch attest.
 - Haal het rijbewijs af in hetzelfde loket, binnen 3 maanden, en betaal bij de afhaling. Breng je oude rijbewijs en je identiteitskaart mee.
 - Een Europees rijbewijs is 10 jaar geldig.
-- Prijs: 26,20 euro.
+- Prijs: zie de prijstabel.
 
 ## Prijzen
 
 Prijzen van antwerpen.be (december 2026). Betaal met bankkaart of een betaalapp; cash kan alleen in loket Deurne. Prijzen kunnen wijzigen: controleer ze op https://www.antwerpen.be/info/prijzen-attesten-en-documenten.
 
-| Document                             | Prijs                       |
-| ------------------------------------ | --------------------------- |
-| eID                                  | 26,30 euro                  |
-| eID, spoedprocedure                  | 137,80 euro                 |
-| Kids-ID                              | 8,10 euro                   |
-| Kids-ID, spoedprocedure              | 110,60 euro                 |
-| Rijbewijs                            | 26,20 euro                  |
-| Voorlopig rijbewijs                  | 26,20 euro                  |
-| Internationaal rijbewijs             | 22,20 euro                  |
-| Paspoort volwassene                  | 71,20 euro                  |
-| Paspoort minderjarige                | 35 euro                     |
-| Reisdocument niet-Belg, volwassene   | 67,20 euro                  |
-| Reisdocument niet-Belg, minderjarige | 41 euro                     |
-| Extra kost 2e verlies binnen 5 jaar  | 25 euro (reispas: 70 euro)  |
-| Extra kost 3e verlies binnen 5 jaar  | 50 euro (reispas: 140 euro) |
+{{prijzen}}
 
 ## Stadhuis
 

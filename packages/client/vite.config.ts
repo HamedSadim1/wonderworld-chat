@@ -17,6 +17,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // The city facts and the API routes both apps read.
+      "@shared": fileURLToPath(new URL("../shared/index.ts", import.meta.url)),
     },
   },
 });

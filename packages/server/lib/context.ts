@@ -179,6 +179,15 @@ export const selectContext = (
 
   if (picked.length === 0) return markdown;
 
+  // The price table is the only place a price lives, so it travels with every
+  // prompt: a document answer often needs one line from it.
+  if (!picked.some((section) => section.title.startsWith("Prijzen"))) {
+    const prices = sections.find((section) =>
+      section.title.startsWith("Prijzen")
+    );
+    if (prices) picked.push(prices);
+  }
+
   // Keep the file order, but put the opening hours last: that is the section
   // most date questions need, and the end of the prompt carries more weight.
   const ordered = sections.filter(

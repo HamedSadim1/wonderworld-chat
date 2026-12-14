@@ -11,7 +11,7 @@ import {
 import { CHAT_RULES } from "../prompts/chatbox.js";
 import { logger } from "../lib/logger.js";
 import { config } from "../config.js";
-import { withOpeningSummary } from "../lib/openings.js";
+import { renderCityData } from "../lib/city-data.js";
 import { selectContext } from "../lib/context.js";
 import { formatDayOffset } from "../lib/dates.js";
 import { sendEvent } from "../lib/sse.js";
@@ -97,7 +97,7 @@ export const chatService = {
   ): Promise<void> {
     const instructions = await getInstructions();
     // The day summary depends on today's date, so build it per request.
-    const cityInfo = withOpeningSummary(instructions.rawCityData);
+    const cityInfo = renderCityData(instructions.rawCityData);
     const context = selectContext(cityInfo, prompt);
     const systemPrompt = `${instructions.rules.replace(
       "{{cityInfo}}",

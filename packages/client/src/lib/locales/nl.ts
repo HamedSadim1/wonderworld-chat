@@ -1,3 +1,5 @@
+import { CITY } from "@/lib/constants";
+
 /** One wording for the demo warning, used in the footer and the sources. */
 const DEMO_NOTICE =
   "Dit is een demo-assistent en geen officieel kanaal van stad Antwerpen.";
@@ -55,8 +57,7 @@ export const NL = {
       "Je mag in elk loket terecht voor bijna elke aanvraag, ook als je in een ander district woont. Elk loket werkt enkel op afspraak.",
     countersNote:
       "Regioloketten zijn op dinsdag en donderdag tot 20 u open en op zaterdagvoormiddag. Betaal met bankkaart of een betaalapp; cash kan alleen in loket Deurne.",
-    countersUnknown:
-      "Van Berchem en Borsbeek staan de uren niet op antwerpen.be. Bel 03 22 11 333 of kijk op antwerpen.be/loketten.",
+    countersUnknown: `Van Berchem en Borsbeek staan de uren niet op antwerpen.be. Bel ${CITY.phone} of kijk op ${CITY.lokettenUrl}.`,
     countersLink: "Alle loketten en uren",
     tableName: "Loket",
     documentName: "Document",
@@ -109,7 +110,7 @@ export const NL = {
     sourcesTitle: "Bronnen en grenzen",
     sources: [
       "Alle gegevens komen van antwerpen.be, gelezen in december 2026.",
-      "Openingsuren veranderen. Controleer ze op antwerpen.be/loketten of bel 03 22 11 333.",
+      `Openingsuren veranderen. Controleer ze op ${CITY.lokettenUrl} of bel ${CITY.phone}.`,
       "Van Berchem en Borsbeek publiceert de stad geen uren. De assistent zegt dan dat hij ze niet heeft.",
       DEMO_NOTICE,
     ],
@@ -121,8 +122,11 @@ export const NL = {
     districtsTitle: "Districten",
     districtsNote: "Linkeroever hoort bij het district Antwerpen (2050).",
     countersTitle: "Loketten",
-    countersNote:
-      "Elf loketten: zeven stadsloketten en vier regioloketten. Elk loket werkt enkel op afspraak.",
+    countersNote: `${CITY.loketten.length} loketten: ${
+      CITY.loketten.filter((loket) => loket.type === "stadsloket").length
+    } stadsloketten en ${
+      CITY.loketten.filter((loket) => loket.type === "regioloket").length
+    } regioloketten. Elk loket werkt enkel op afspraak.`,
     countersSubtitle: "Stadsloketten en regioloketten",
     countersExtra:
       "Regioloketten zijn op dinsdag en donderdag tot 20 u open en op zaterdagvoormiddag.",
@@ -192,7 +196,7 @@ export const NL = {
         ? ` Ook dichtbij: **${other.name}**, ${other.address} (${other.distance}).`
         : "";
 
-      return `Het dichtstbijzijnde stadsloket is **${nearest.name}**, ${nearest.address}, op ongeveer ${nearest.distance} in vogelvlucht.${second} Maak je afspraak via https://www.antwerpen.be/producten en bekijk alle loketten op https://www.antwerpen.be/loketten.`;
+      return `Het dichtstbijzijnde stadsloket is **${nearest.name}**, ${nearest.address}, op ongeveer ${nearest.distance} in vogelvlucht.${second} Maak je afspraak via ${CITY.productsUrl} en bekijk alle loketten op ${CITY.lokettenUrl}.`;
     },
     newConversationHint: "Begin een nieuw gesprek",
     liveLabel: "Live",

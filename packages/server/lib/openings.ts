@@ -1,69 +1,10 @@
+import {
+  LOKETTEN,
+  WEEKDAYS,
+  type Loket,
+  type WeekdayKey,
+} from "../../shared/index.js";
 import { brusselsDate } from "./dates.js";
-
-const WEEKDAYS = [
-  "zondag",
-  "maandag",
-  "dinsdag",
-  "woensdag",
-  "donderdag",
-  "vrijdag",
-  "zaterdag",
-] as const;
-
-type Weekday = (typeof WEEKDAYS)[number];
-type Week = Partial<Record<Weekday, string>>;
-type HoursMap = Map<string, Week>;
-
-const HOURS_LINE =
-  /^-\s+(zondag|maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag):\s*(.+?)\s*$/;
-const COUNTER_LINE = /^\|\s*([^|]+?)\s*\|\s*(regioloket|stadsloket)\s*\|/;
-
-const sectionOf = (markdown: string, title: string): string => {
-  const start = markdown.indexOf(`## ${title}`);
-  if (start === -1) return "";
-
-  const rest = markdown.slice(start + 3);
-  const end = rest.indexOf("\n## ");
-  return end === -1 ? rest : rest.slice(0, end);
-};
-
-/** Read the opening hours out of the city data file. */
-const parseHours = (markdown: string): HoursMap => {
-  const hours: HoursMap = new Map();
-  let current: string | null = null;
-
-  for (const line of sectionOf(markdown, "Openingsuren loketten").split(
-    /\r?\n/
-  )) {
-    const heading = line.match(/^###\s+(.+?)(?:\s+\([^)]*\))?\s*$/);
-    const name = heading?.[1]?.trim();
-    if (name) {
-      current = name;
-      hours.set(name, {});
-      continue;
-    }
-
-    const entry = line.match(HOURS_LINE);
-    if (!current || !entry) continue;
-
-    const day = entry[1] as Weekday;
-    const week = hours.get(current);
-    if (week) week[day] = entry[2] ?? "";
-  }
-
-  return hours;
-};
-
-/** Names of the counters that have no hours in the data file. */
-const parseCountersWithoutHours = (
-  markdown: string,
-  hours: HoursMap
-): string[] =>
-  sectionOf(markdown, "Loketten")
-    .split(/\r?\n/)
-    .map((line) => line.match(COUNTER_LINE)?.[1])
-    .filter((name): name is string => Boolean(name))
-    .filter((name) => !hours.has(name));
 
 const nlWeekday = (date: Date) => brusselsDate(date, { weekday: "long" });
 
@@ -73,60 +14,61 @@ const shortDate = (date: Date) =>
 const label = (offset: number) =>
   offset === 0 ? "vandaag" : offset === 1 ? "morgen" : "overmorgen";
 
-const weekdayIndex = (date: Date) => {
+/** `Date.getDay()` counts from Sunday; the week type counts from Monday. */
+const weekdayKey = (date: Date): WeekdayKey => {
   const name = brusselsDate(date, { weekday: "short" }, "en-US");
 
-  const map: Record<string, number> = {
-    Sun: 0,
-    Mon: 1,
-    Tue: 2,
-    Wed: 3,
-    Thu: 4,
-    Fri: 5,
-    Sat: 6,
+  const map: Record<string, WeekdayKey> = {
+    Sun: "zo",
+    Mon: "ma",
+    Tue: "di",
+    Wed: "wo",
+    Thu: "do",
+    Fri: "vr",
+    Sat: "za",
   };
 
-  return map[name] ?? 0;
+  return map[name] ?? "zo";
 };
 
+const range = (value: { start: number; end: number }) =>
+  `${value.start}–${value.end}`;
+
 /** One short line per counter: the days it opens and the days it closes. */
-const weekLine = (name: string, week: Week): string => {
-  const open = WEEKDAYS.filter((day) => {
-    const value = week[day];
-    return value && value.toLowerCase() !== "gesloten";
-  }).map((day) => `${day} ${week[day]}`);
+const weekLine = ({ name, hours }: Loket): string => {
+  if (!hours) return `- ${name}: uren niet beschikbaar.`;
+
+  const open = WEEKDAYS.flatMap((day) => {
+    const value = hours[day];
+    return value ? [`${day} ${range(value)}`] : [];
+  });
 
   if (open.length === 0) return `- ${name}: alle dagen gesloten.`;
 
-  const closed = WEEKDAYS.filter(
-    (day) => !open.some((row) => row.startsWith(day))
-  );
+  const closed = WEEKDAYS.filter((day) => !hours[day]);
 
   return `- ${name}: ${open.join(", ")}.${
-    closed.length > 0
-      ? ` Gesloten op ${closed.map((day) => day).join(", ")}.`
-      : ""
+    closed.length > 0 ? ` Gesloten op ${closed.join(", ")}.` : ""
   }`;
 };
 
-const dayLine = (
-  offset: number,
-  hours: HoursMap,
-  unknown: string[]
-): string => {
+const dayLine = (offset: number): string => {
   const date = new Date(Date.now() + offset * 86_400_000);
-  const day = WEEKDAYS[weekdayIndex(date)] ?? "zondag";
+  const day = weekdayKey(date);
 
   const open: string[] = [];
   const closed: string[] = [];
+  const unknown: string[] = [];
 
-  for (const [name, week] of hours) {
-    const value = week[day];
-    if (!value || value.toLowerCase() === "gesloten") {
-      closed.push(name);
-    } else {
-      open.push(`${name} ${value}`);
+  for (const loket of LOKETTEN) {
+    if (!loket.hours) {
+      unknown.push(loket.name);
+      continue;
     }
+
+    const value = loket.hours[day];
+    if (value) open.push(`${loket.name} ${range(value)}`);
+    else closed.push(loket.name);
   }
 
   const parts = [
@@ -139,35 +81,19 @@ const dayLine = (
 };
 
 /**
- * Build the opening-hours part of the prompt from the weekly lists in the data
- * file. The model gets one compact week line per counter and the state of each
- * counter for today, tomorrow and the day after, so it never has to read a
- * wide table or work out which weekday a date is.
+ * Build the opening-hours part of the prompt from the counter list, so the
+ * model never reads a wide table or works out which weekday a date is.
  */
-export const buildOpeningSection = (markdown: string): string => {
-  const hours = parseHours(markdown);
-  if (hours.size === 0) return "";
-
-  const unknown = parseCountersWithoutHours(markdown, hours);
+export const buildOpeningSection = (): string => {
+  if (!LOKETTEN.some((loket) => loket.hours)) return "";
 
   return [
     "## Openingsuren loketten (samengevat)",
-    ...Array.from(hours, ([name, week]) => weekLine(name, week)),
-    ...unknown.map((name) => `- ${name}: uren niet beschikbaar.`),
+    ...LOKETTEN.map(weekLine),
     "",
     "De openingsuren van vandaag, morgen en overmorgen:",
-    ...[0, 1, 2].map((offset) => dayLine(offset, hours, unknown)),
+    ...[0, 1, 2].map((offset) => dayLine(offset)),
     "",
     "Op zon- en feestdagen zijn de loketten gesloten. De uren komen van antwerpen.be (december 2026) en kunnen wijzigen.",
   ].join("\n");
-};
-
-/** Replace the raw hours section with the generated summary. */
-export const withOpeningSummary = (markdown: string): string => {
-  const section = sectionOf(markdown, "Openingsuren loketten");
-  const summary = buildOpeningSection(markdown);
-
-  if (!section || !summary) return markdown;
-
-  return markdown.replace(`## ${section}`, `${summary}\n`);
 };
