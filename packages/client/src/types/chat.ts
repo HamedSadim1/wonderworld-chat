@@ -9,9 +9,14 @@ export type ChatFormData = {
   model: string;
 };
 
-export type ChatResponse = {
-  message: string;
+export type ModelOption = { value: string; label: string };
+
+/** The model choice that ChatFooter passes on to ChatInput. */
+export type ModelControls = {
+  models: readonly ModelOption[];
+  selectedModel?: string;
+  onModelChange?: (model: string) => void;
 };
 
 export type ConnectionStatus =
-  "checking" | "online" | "offline" | "ollama-offline";
+  "checking" | "online" | "offline" | "model-offline";

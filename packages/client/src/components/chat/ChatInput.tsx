@@ -1,24 +1,26 @@
 import { useEffect, useRef } from "react";
-import { ArrowUp, Loader2 } from "lucide-react";
+import { ArrowUp, Square } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "../ui";
 import { ModelSelector } from "./ModelSelector";
 import { CHAT, TIMING } from "@/lib/constants";
 import { NL } from "@/lib/locales/nl";
-import type { ChatFormData } from "@/types/chat";
+import type { ChatFormData, ModelControls } from "@/types/chat";
 
 type Props = {
   onSubmit: (data: ChatFormData) => Promise<void>;
+  /** Stops the answer that is streaming in. */
+  onStop?: () => void;
   isLoading?: boolean;
   disabled?: boolean;
-  selectedModel?: string;
-  onModelChange?: (model: string) => void;
-};
+} & ModelControls;
 
 const ChatInput = ({
   onSubmit,
+  onStop,
   isLoading = false,
   disabled = false,
+  models,
   selectedModel = CHAT.defaultModel,
   onModelChange,
 }: Props) => {
@@ -38,6 +40,8 @@ const ChatInput = ({
 
   const promptValue = useWatch({ control, name: "prompt", defaultValue: "" });
   const characterCount = promptValue.length;
+  const nearLimit =
+    characterCount >= CHAT.maxLength * TIMING.characterWarningThreshold;
 
   const { ref, ...rest } = register("prompt", {
     required: NL.validation.required,
@@ -69,12 +73,22 @@ const ChatInput = ({
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
+
     textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(textarea.scrollHeight, TIMING.textareaMaxHeight)}px`;
+    const next = Math.min(textarea.scrollHeight, TIMING.textareaMaxHeight);
+
+    // The chat starts hidden while the landing page is open, and a hidden
+    // field reports 0. Keep the browser's own height then, so the visitor
+    // still sees a field to type in after picking a question.
+    textarea.style.height = next > 0 ? `${next}px` : "";
   }, [promptValue]);
 
   useEffect(() => {
-    textareaRef.current?.focus();
+    // Only pull focus on devices with a pointer, so phones do not open the
+    // keyboard on load.
+    if (window.matchMedia("(pointer: fine)").matches) {
+      textareaRef.current?.focus();
+    }
   }, []);
 
   const isValid =
@@ -85,9 +99,13 @@ const ChatInput = ({
   return (
     <form
       onSubmit={handleFormSubmit}
-      className="group relative flex flex-col gap-2 rounded-28 border border-glass-border bg-glass-bg px-4 py-3 shadow-lg transition focus-within:border-focus focus-within:bg-glass-bg-active focus-within:shadow-[0_0_40px_var(--shadow-brand)]"
+      className="rounded-control border border-hairline bg-paper px-3 pb-2 pt-2.5 transition-colors focus-within:border-ink-muted focus-within:ring-1 focus-within:ring-ink/10"
       aria-label={NL.chat.inputAriaLabel}
     >
+      <label htmlFor="chat-prompt" className="sr-only">
+        {NL.chat.inputAriaLabel}
+      </label>
+
       <textarea
         {...rest}
         id="chat-prompt"
@@ -96,12 +114,12 @@ const ChatInput = ({
           ref(element);
           textareaRef.current = element;
         }}
-        className="w-full resize-none border-0 bg-transparent text-base leading-relaxed text-text-primary placeholder-text-muted focus:outline-none focus:ring-0 disabled:opacity-60"
+        className="block max-h-40 w-full resize-none border-0 bg-transparent font-sans text-base leading-relaxed text-ink placeholder:text-ink-muted focus-visible:outline-none disabled:opacity-60 sm:text-[0.9375rem]"
         placeholder={NL.chat.placeholder}
         maxLength={CHAT.maxLength}
         minLength={CHAT.minLength}
         rows={1}
-        disabled={isLoading || disabled}
+        disabled={disabled}
         aria-invalid={formState.errors.prompt ? "true" : "false"}
         onChange={(e) => {
           setValue("prompt", e.target.value, { shouldValidate: true });
@@ -110,47 +128,53 @@ const ChatInput = ({
         onKeyDown={handleKeyDown}
       />
 
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-h-5 items-center gap-2">
-          <ModelSelector
-            models={CHAT.models}
-            selected={selectedModel}
-            onSelect={(model) => {
-              onModelChange?.(model);
-              setValue("model", model);
-            }}
-            disabled={disabled}
-          />
+      <div className="mt-1.5 flex items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          {models.length > 0 ? (
+            <ModelSelector
+              models={models}
+              selected={selectedModel}
+              onSelect={(model) => {
+                onModelChange?.(model);
+                setValue("model", model);
+              }}
+              disabled={disabled || isLoading}
+            />
+          ) : null}
           {formState.errors.prompt ? (
-            <span className="text-xs text-error">
+            <span className="font-sans text-[11px] leading-tight text-red-deep">
               {formState.errors.prompt.message}
             </span>
-          ) : (
-            <span
-              className={`text-xs transition-colors ${
-                characterCount >=
-                CHAT.maxLength * TIMING.characterWarningThreshold
-                  ? "text-warning"
-                  : "text-text-muted"
-              }`}
-            >
+          ) : nearLimit ? (
+            <span className="font-sans text-[11px] tabular-nums text-red-deep">
               {characterCount}/{CHAT.maxLength}
             </span>
-          )}
+          ) : null}
         </div>
 
-        <Button
-          type="submit"
-          disabled={!isValid || disabled}
-          aria-label={NL.chat.sendAriaLabel}
-          className="h-10 w-10 rounded-full bg-brand-primary text-button-text shadow-[0_10px_30px_var(--shadow-brand)] transition-all hover:scale-105 hover:shadow-[0_10px_40px_var(--shadow-brand)] disabled:opacity-40 disabled:hover:scale-100"
-        >
-          {isLoading ? (
-            <Loader2 className="size-5 animate-spin" />
-          ) : (
-            <ArrowUp className="size-5" />
-          )}
-        </Button>
+        {isLoading ? (
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            onClick={onStop}
+            aria-label={NL.chat.stopLabel}
+            title={NL.chat.stopLabel}
+            className="rounded-control"
+          >
+            <Square className="size-3.5 fill-current" />
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            size="icon"
+            disabled={!isValid || disabled}
+            aria-label={NL.chat.sendAriaLabel}
+            className="rounded-control"
+          >
+            <ArrowUp className="size-4" />
+          </Button>
+        )}
       </div>
     </form>
   );

@@ -1,9 +1,8 @@
+import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import path from "path";
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
@@ -12,12 +11,14 @@ export default defineConfig({
         target: "http://localhost:3000",
         changeOrigin: true,
       },
-      // /api/hello => http://localhost:3000/api/hello
+      // /api/chat => http://localhost:3000/api/chat
     },
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // The city facts and the API routes both apps read.
+      "@shared": fileURLToPath(new URL("../shared/index.ts", import.meta.url)),
     },
   },
 });

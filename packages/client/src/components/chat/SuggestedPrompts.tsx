@@ -8,17 +8,18 @@ export const SuggestedPrompts = ({
   onSelect,
 }: SuggestedPromptsProps) => {
   return (
-    <div className="flex flex-wrap gap-2 pt-2">
+    <ul className="mt-6 max-w-[52ch] border-t border-hairline">
       {prompts.map((prompt) => (
-        <button
-          key={prompt}
-          type="button"
-          onClick={() => onSelect(prompt)}
-          className="rounded-full border border-glass-border bg-glass-bg px-4 py-2 text-sm text-text-secondary shadow-sm backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-focus hover:bg-glass-bg-active hover:text-text-primary hover:shadow-md"
-        >
-          {prompt}
-        </button>
+        <li key={prompt} className="border-b border-hairline">
+          <button
+            type="button"
+            onClick={() => onSelect(prompt)}
+            className="w-full rounded-[2px] px-2 py-3 text-left font-sans text-sm leading-snug text-ink-soft transition-colors hover:bg-sunk hover:text-red"
+          >
+            {prompt}
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 };

@@ -1,15 +1,22 @@
 import type { Request, Response } from "express";
 import z from "zod";
-import { chatService } from "../services/chat.service";
-import { logger } from "../lib/logger";
+import { PROMPT_LIMITS } from "../../shared/index.js";
+import { chatService } from "../services/chat.service.js";
+import { readUserId } from "../middleware/auth.js";
+import { logger } from "../lib/logger.js";
+import { conversationIdSchema } from "../lib/schemas.js";
+import { sendEvent, setSseHeaders, startHeartbeat } from "../lib/sse.js";
 
 const chatSchema = z.object({
   prompt: z
     .string()
     .trim()
-    .min(1, "Prompt is required")
-    .max(1000, "Prompt is too long (max 1000 characters)"),
-  conversationId: z.string().uuid(),
+    .min(PROMPT_LIMITS.min, "Prompt is too short")
+    .max(
+      PROMPT_LIMITS.max,
+      `Prompt is too long (max ${PROMPT_LIMITS.max} characters)`
+    ),
+  conversationId: conversationIdSchema,
   model: z.string().min(1).optional(),
 });
 
@@ -22,29 +29,30 @@ export const chatController = {
 
     const { prompt, conversationId, model } = parseResult.data;
 
-    res.setHeader("Content-Type", "text/event-stream");
-    res.setHeader("Cache-Control", "no-cache");
-    res.setHeader("Connection", "keep-alive");
+    setSseHeaders(res);
+    // The model can stay quiet for a while; the heartbeat keeps the
+    // connection open until its first word.
+    const stopHeartbeat = startHeartbeat(res);
+    res.on("close", stopHeartbeat);
 
     try {
-      await chatService.sendMessage(prompt, conversationId, res, model);
+      // A signed-in visitor gets their conversation tied to their Neon Auth id.
+      const userId = await readUserId(req);
+      await chatService.sendMessage(prompt, conversationId, res, model, userId);
     } catch (error) {
+      // The details go to the log, not to the visitor.
       logger.error(
-        { error, promptLength: prompt.length, conversationId, model },
+        { err: error, promptLength: prompt.length, conversationId, model },
         "Chat request failed"
       );
-      const details = error instanceof Error ? error.message : "Unknown error";
       if (!res.headersSent) {
-        res.status(500).json({ error: "Internal Server Error", details });
+        res.status(500).json({ error: "Internal Server Error" });
       } else {
-        res.write(
-          `data: ${JSON.stringify({
-            error: "Internal Server Error",
-            details,
-          })}\n\n`
-        );
+        sendEvent(res, { error: "Internal Server Error" });
         res.end();
       }
+    } finally {
+      stopHeartbeat();
     }
   },
 };

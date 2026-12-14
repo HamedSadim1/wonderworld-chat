@@ -1,85 +1,277 @@
+import { useEffect, useState } from "react";
 import { ChatBot } from "./components/chat";
-import { BotAvatar, ExternalLink } from "./components/ui";
-import { ExternalLink as ExternalLinkIcon, MessageCircle } from "lucide-react";
-import { NAV_LINKS, SITE } from "./lib/constants";
+import { LandingPage } from "./components/landing";
+import { ExternalLink, textLinkClass } from "./components/ui";
+import { CITY, SITE } from "./lib/constants";
+import {
+  focusChatTitle,
+  formatHours,
+  getPromptFromHash,
+  getView,
+  type View,
+} from "./lib/utils";
 import { NL } from "./lib/locales/nl";
 
-function App() {
+const CityFacts = () => {
   return (
-    <div className="relative flex min-h-screen w-full flex-col overflow-hidden px-4 py-6 sm:py-12">
-      <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute -left-1/4 -top-1/4 h-[60vh] w-[60vw] rounded-full bg-glow-primary blur-[100px]" />
-        <div className="absolute -bottom-1/4 -right-1/4 h-[60vh] w-[60vw] rounded-full bg-glow-secondary blur-[100px]" />
-      </div>
-      <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6">
-        <nav className="glass-panel glass-blur flex flex-col gap-3 rounded-28 border border-glass-border px-5 py-4 text-text-primary sm:flex-row sm:items-center sm:justify-between sm:gap-0">
-          <div className="flex items-center gap-3">
-            <BotAvatar size="sm" />
-            <div>
-              <p className="text-xs uppercase tracking-[0.4em] text-text-muted">
-                {SITE.name}
+    <aside className="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto lg:pr-2">
+      <section>
+        <h2 className="font-sans text-xs font-semibold tracking-wide text-ink-muted">
+          {NL.city.districtsTitle}
+        </h2>
+        <ul className="mt-2 space-y-0.5 font-sans text-[0.8125rem]">
+          {CITY.districts.map((district) => (
+            <li
+              key={district.name}
+              className="flex items-baseline justify-between gap-3 text-ink-soft"
+            >
+              <span>{district.name}</span>
+              <span className="tabular-nums text-ink-muted">
+                {district.postal}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 font-sans text-xs leading-relaxed text-ink-muted">
+          {NL.city.districtsNote}
+        </p>
+      </section>
+
+      <section className="mt-5 border-t border-hairline pt-4">
+        <h2 className="font-sans text-xs font-semibold tracking-wide text-ink-muted">
+          {NL.city.countersTitle}
+        </h2>
+        <p className="mt-2 font-sans text-[0.8125rem] leading-relaxed text-ink-soft">
+          {NL.city.countersNote}
+        </p>
+        <ul className="mt-3 space-y-2 font-sans text-[0.8125rem]">
+          {CITY.loketten.map((loket) => (
+            <li key={loket.name}>
+              <p className="font-medium text-ink">{loket.name}</p>
+              <p className="text-xs leading-snug text-ink-muted">
+                {loket.address}
               </p>
-              <span className="text-lg font-semibold">{SITE.author}</span>
-            </div>
-          </div>
-          <div className="hidden items-center gap-4 text-sm text-text-secondary sm:flex">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.label}
+              <p className="text-xs leading-snug text-ink-muted">
+                {formatHours(loket.hours)}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 font-sans text-xs leading-relaxed text-ink-muted">
+          {NL.city.countersExtra}
+        </p>
+        <ExternalLink
+          href={CITY.lokettenUrl}
+          className={`${textLinkClass} mt-2 inline-block font-sans text-[0.8125rem]`}
+        >
+          {NL.city.countersLink}
+        </ExternalLink>
+      </section>
+
+      <section className="mt-5 border-t border-hairline pt-4">
+        <h2 className="font-sans text-xs font-semibold tracking-wide text-ink-muted">
+          {NL.city.linksTitle}
+        </h2>
+        <ul className="mt-2 space-y-1 font-sans text-[0.8125rem]">
+          {CITY.links.map((link) => (
+            <li key={link.href}>
+              <ExternalLink
                 href={link.href}
-                className="rounded-full px-3 py-1.5 transition hover:bg-glass-bg-active hover:text-text-primary"
+                className="text-ink-soft underline-offset-4 transition-colors hover:text-red hover:underline"
               >
                 {link.label}
-              </a>
-            ))}
-            <ExternalLink
-              href={SITE.portfolioUrl}
-              className="rounded-full border border-glass-border px-4 py-1.5 text-text-primary transition hover:border-focus hover:bg-glass-bg-active"
+              </ExternalLink>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </aside>
+  );
+};
+
+const navLinkClass = (active: boolean) =>
+  `rounded-[4px] px-3 py-1.5 font-medium transition-colors ${
+    active
+      ? "bg-sheet text-red"
+      : "text-sheet/90 hover:bg-sheet/10 hover:text-sheet"
+  }`;
+
+function App() {
+  const [view, setView] = useState<View>(getView);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(
+    getPromptFromHash
+  );
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setView(getView());
+      if (window.location.hash.startsWith("#/")) {
+        window.scrollTo({ top: 0 });
+      }
+      if (getView() === "gesprek") {
+        focusChatTitle();
+      }
+    };
+
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const openChat = (prompt?: string) => {
+    if (prompt) setPendingPrompt(prompt);
+    if (window.location.hash !== "#/gesprek") {
+      window.location.hash = "#/gesprek";
+    }
+    setView("gesprek");
+    window.scrollTo({ top: 0 });
+    focusChatTitle();
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-paper text-ink">
+      <a
+        href="#inhoud"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-20 focus:rounded-control focus:bg-sheet focus:px-3 focus:py-2 focus:font-sans focus:text-sm focus:text-red"
+      >
+        {NL.app.skipToContent}
+      </a>
+
+      <header className="relative overflow-hidden bg-red text-sheet">
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6 sm:py-5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <a
+              href="#/"
+              className="font-sans text-lg font-bold leading-none tracking-tight underline-offset-4 hover:underline sm:text-xl"
             >
-              {NL.app.portfolioLabel}
-            </ExternalLink>
-          </div>
-          <div className="flex items-center justify-between text-sm text-text-secondary sm:hidden">
-            <span className="flex items-center gap-2">
-              <MessageCircle className="size-4" />
+              {SITE.name}
+            </a>
+            {/* The tagline waits for room, so a phone keeps a short bar. */}
+            <p className="hidden font-sans text-[0.8125rem] text-sheet/80 sm:block">
               {NL.app.tagline}
-            </span>
-            <ExternalLink
-              href={SITE.portfolioUrl}
-              className="rounded-full border border-glass-border px-3 py-1 text-text-primary transition hover:border-focus"
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-sans text-[0.8125rem]">
+            <nav
+              aria-label={NL.app.menuLabel}
+              className="flex items-center gap-1"
             >
-              {NL.app.portfolioLabel}
+              <a
+                href="#/"
+                aria-current={view === "start" ? "page" : undefined}
+                className={navLinkClass(view === "start")}
+              >
+                {NL.nav.start}
+              </a>
+              <a
+                href="#/gesprek"
+                aria-current={view === "gesprek" ? "page" : undefined}
+                className={navLinkClass(view === "gesprek")}
+              >
+                {NL.nav.chat}
+              </a>
+            </nav>
+
+            <p className="flex items-baseline gap-2">
+              <a
+                href={CITY.phoneHref}
+                className="font-semibold tabular-nums underline-offset-4 hover:underline focus-visible:outline-sheet"
+              >
+                {CITY.phone}
+              </a>
+              <span className="hidden text-sheet/75 sm:inline">
+                {CITY.phoneHours}
+              </span>
+            </p>
+            <ExternalLink
+              href={CITY.website}
+              className="rounded-[4px] border border-sheet/40 px-3 py-1.5 font-medium transition-colors hover:border-sheet hover:bg-sheet/10 focus-visible:outline-sheet"
+            >
+              {NL.app.siteLabel}
             </ExternalLink>
           </div>
-        </nav>
+        </div>
 
-        <ChatBot />
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-10 w-full text-sheet/20"
+          viewBox="0 0 1000 40"
+          preserveAspectRatio="none"
+          fill="none"
+        >
+          <path
+            d="M0 28 C 120 18 190 36 300 30 S 470 14 560 24 S 760 38 1000 20"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+        </svg>
+      </header>
 
-        <footer className="glass-panel glass-blur mt-auto rounded-3xl border border-glass-border px-4 py-4 text-sm text-text-secondary sm:flex sm:items-center sm:justify-between">
-          <p>
-            {NL.app.madeBy}{" "}
-            <span className="font-semibold text-text-primary">
-              {SITE.author}
-            </span>
-          </p>
-          <div className="mt-2 flex items-center gap-4 sm:mt-0">
-            <ExternalLink
-              className="inline-flex items-center gap-2 text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
-              href={SITE.portfolioUrl}
-            >
-              {SITE.portfolioUrl.replace("https://", "")}
-            </ExternalLink>
-            <ExternalLink
-              href={SITE.githubUrl}
-              className="inline-flex items-center gap-1.5 rounded-full border border-glass-border bg-glass-bg px-3 py-1.5 text-xs text-text-secondary transition hover:border-focus hover:bg-glass-bg-active hover:text-text-primary"
-              aria-label={NL.app.githubLabel}
-            >
-              <ExternalLinkIcon className="size-3.5" />
-              {NL.app.githubLabel}
-            </ExternalLink>
-          </div>
-        </footer>
+      <div id="inhoud" className="flex-1">
+        {view === "start" ? <LandingPage onAsk={openChat} /> : null}
+
+        <main
+          className={
+            view === "gesprek"
+              ? "mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 px-4 py-5 sm:px-6 sm:py-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start"
+              : "hidden"
+          }
+        >
+          <CityFacts />
+          <ChatBot
+            initialPrompt={pendingPrompt}
+            onPromptSent={() => setPendingPrompt(null)}
+          />
+        </main>
       </div>
+
+      <footer className="border-t border-hairline">
+        <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6">
+          <div className="flex flex-col gap-3 font-sans text-[0.8125rem] text-ink-soft sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              {NL.app.phoneLabel}{" "}
+              <a
+                href={CITY.phoneHref}
+                className="font-medium tabular-nums text-ink underline-offset-4 hover:underline"
+              >
+                {CITY.phone}
+              </a>{" "}
+              of mail{" "}
+              <a
+                href={`mailto:${CITY.email}`}
+                className="font-medium text-ink underline-offset-4 hover:underline"
+              >
+                {CITY.email}
+              </a>
+            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <ExternalLink
+                href={SITE.portfolioUrl}
+                className="transition-colors hover:text-red"
+              >
+                {NL.app.portfolioLabel}
+              </ExternalLink>
+              <ExternalLink
+                href={SITE.githubUrl}
+                className="transition-colors hover:text-red"
+              >
+                {NL.app.githubLabel}
+              </ExternalLink>
+            </div>
+          </div>
+
+          <p className="mt-3 border-t border-hairline pt-3 font-sans text-xs leading-relaxed text-ink-muted">
+            {NL.app.demoNote} {NL.app.madeBy}{" "}
+            <ExternalLink
+              href={SITE.portfolioUrl}
+              className="underline-offset-4 hover:text-red hover:underline"
+            >
+              {SITE.author}
+            </ExternalLink>
+            .
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

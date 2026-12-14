@@ -1,4 +1,3 @@
-import { RefreshCw } from "lucide-react";
 import { NL } from "@/lib/locales/nl";
 
 type ErrorBannerProps = {
@@ -8,14 +7,15 @@ type ErrorBannerProps = {
 
 export const ErrorBanner = ({ error, onRetry }: ErrorBannerProps) => {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border border-error-border bg-error-surface px-4 py-3 text-sm text-error-foreground animate-in fade-in slide-in-from-bottom-2">
-      <span>{error}</span>
+    <div className="flex flex-wrap items-start justify-between gap-3 border-l-2 border-red-deep bg-red-soft px-3.5 py-3">
+      <p className="max-w-[58ch] font-sans text-[0.8125rem] leading-relaxed text-ink">
+        {error}
+      </p>
       <button
         type="button"
         onClick={onRetry}
-        className="inline-flex items-center gap-1.5 rounded-full bg-error-button px-3 py-1.5 text-xs font-medium text-text-primary transition hover:bg-error-hover"
+        className="rounded-[3px] border border-red-deep/30 px-2.5 py-1 font-sans text-xs font-medium text-red-deep transition-colors hover:bg-red-deep/10"
       >
-        <RefreshCw className="size-3.5" />
         {NL.chat.retryLabel}
       </button>
     </div>

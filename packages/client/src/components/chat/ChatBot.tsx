@@ -1,304 +1,176 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { ArrowDown } from "lucide-react";
 import ChatMessages from "./ChatMessages";
 import TypingIndicator from "./TypingIndicator";
 import { ChatHeader } from "./ChatHeader";
 import { ErrorBanner } from "./ErrorBanner";
 import { SuggestedPrompts } from "./SuggestedPrompts";
 import { ChatFooter } from "./ChatFooter";
-import { playAudioSafe, popAudio, notificationAudio } from "@/lib/audio";
-import type { AxiosError } from "axios";
-import { apiClient } from "@/lib/api";
-import { API, CHAT, TIMING } from "@/lib/constants";
+import { LocationRequest } from "./LocationRequest";
+import { SlotPicker } from "./SlotPicker";
+import { useChatStream } from "./hooks/use-chat-stream";
+import { useConnectionStatus } from "./hooks/use-connection-status";
+import { useLiveTranscript } from "./hooks/use-live-transcript";
+import { useModels } from "./hooks/use-models";
+import { useScrollFollow } from "./hooks/use-scroll-follow";
+import { CHAT } from "@/lib/constants";
 import { NL } from "@/lib/locales/nl";
-import type { ChatFormData, ConnectionStatus, Message } from "@/types/chat";
+import type { ChatFormData } from "@/types/chat";
 
-const getFriendlyErrorMessage = (error: unknown): string => {
-  if (!(error instanceof Error)) {
-    return NL.chat.errorMessage;
-  }
-
-  const message = error.message.toLowerCase();
-
-  if (message.includes("ollama") && message.includes("timed out")) {
-    return NL.chat.ollamaTimeoutError;
-  }
-
-  if (message.includes("ollama") && message.includes("failed to connect")) {
-    return NL.chat.ollamaConnectionError;
-  }
-
-  return error.message;
+type ChatBotProps = {
+  initialPrompt?: string | null;
+  onPromptSent?: () => void;
 };
 
-const ChatBot = () => {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isAssistantTyping, setIsAssistantTyping] = useState(false);
-  const [error, setError] = useState<string>("");
-  const [connectionStatus, setConnectionStatus] =
-    useState<ConnectionStatus>("checking");
-  const [selectedModel, setSelectedModel] = useState<string>(CHAT.defaultModel);
+const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
+  const connectionStatus = useConnectionStatus();
+  const { models, selectedModel, setSelectedModel } = useModels();
+  const {
+    messages,
+    isAssistantTyping,
+    isStreaming,
+    error,
+    submit,
+    retry,
+    conversationId,
+    appendStoredMessages,
+    startNewConversation,
+    locationRequest,
+    isLocating,
+    allowLocation,
+    declineLocation,
+    showSlots,
+    dismissSlots,
+    stop,
+  } = useChatStream();
 
-  const conversationId = useRef(crypto.randomUUID()).current;
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const isNearBottomRef = useRef(true);
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const scrollFrameRef = useRef<number | null>(null);
+  // One subscription for the whole conversation; it must not restart while
+  // an answer streams.
+  const isLive = useLiveTranscript({
+    conversationId,
+    active: messages.length > 0,
+    onRows: appendStoredMessages,
+  });
+  const { containerRef, isNearBottom, followNewContent, jumpToBottom } =
+    useScrollFollow({
+      messages,
+      isAssistantTyping,
+      isStreaming,
+      error,
+    });
 
-  useEffect(() => {
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout>;
-
-    const checkConnection = async () => {
-      try {
-        const { data } = await apiClient.get<{
-          status: string;
-          ollama?: string;
-        }>(API.healthEndpoint, {
-          timeout: TIMING.healthCheckTimeout,
-        });
-        if (cancelled) return;
-
-        if (data.status === "UP" && data.ollama === "reachable") {
-          setConnectionStatus("online");
-        } else {
-          setConnectionStatus("offline");
-        }
-      } catch (error) {
-        if (cancelled) return;
-
-        const axiosError = error as AxiosError<{ ollama?: string }>;
-        const ollamaStatus = axiosError.response?.data?.ollama;
-        if (ollamaStatus === "unreachable") {
-          setConnectionStatus("ollama-offline");
-        } else {
-          setConnectionStatus("offline");
-        }
-      } finally {
-        if (!cancelled) {
-          timer = setTimeout(checkConnection, TIMING.healthCheckInterval);
-        }
-      }
-    };
-
-    void checkConnection();
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, []);
+  const autoSentRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
-
-    const handleScroll = () => {
-      const threshold = 100;
-      isNearBottomRef.current =
-        container.scrollHeight - container.scrollTop - container.clientHeight <=
-        threshold;
-    };
-
-    container.addEventListener("scroll", handleScroll, { passive: true });
-    return () => container.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
-    const scrollToBottom = () => {
-      scrollFrameRef.current = null;
-      if (!isNearBottomRef.current) return;
-
-      const container = scrollContainerRef.current;
-      if (!container) return;
-
-      container.scrollTo({
-        top: container.scrollHeight,
-        behavior: isAssistantTyping ? "auto" : "smooth",
-      });
-    };
-
-    if (scrollFrameRef.current !== null) {
-      cancelAnimationFrame(scrollFrameRef.current);
+    if (!initialPrompt) {
+      autoSentRef.current = null;
+      return;
     }
 
-    scrollFrameRef.current = requestAnimationFrame(scrollToBottom);
+    if (autoSentRef.current === initialPrompt) return;
+    autoSentRef.current = initialPrompt;
 
-    return () => {
-      if (scrollFrameRef.current !== null) {
-        cancelAnimationFrame(scrollFrameRef.current);
-      }
-    };
-  }, [messages, isAssistantTyping, error]);
+    onPromptSent?.();
+    followNewContent();
+    void submit({ prompt: initialPrompt, model: selectedModel });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPrompt]);
 
-  const onSubmit = async ({ prompt }: ChatFormData) => {
-    isNearBottomRef.current = true;
-
-    try {
-      setError("");
-      playAudioSafe(popAudio);
-
-      setMessages((prev) => [
-        ...prev,
-        { role: "user", content: prompt, timestamp: new Date() },
-      ]);
-      setIsAssistantTyping(true);
-
-      abortControllerRef.current?.abort();
-      abortControllerRef.current = new AbortController();
-
-      const response = await fetch(`${API.baseUrl}${API.chatEndpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, conversationId, model: selectedModel }),
-        signal: abortControllerRef.current.signal,
-      });
-
-      if (!response.ok) {
-        const errorData = (await response.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        throw new Error(errorData.error ?? "Failed to send message");
-      }
-
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let currentMessage = "";
-      let lineBuffer = "";
-
-      if (!reader) {
-        throw new Error("No response body");
-      }
-
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: "", timestamp: new Date() },
-      ]);
-
-      const appendChunk = (chunk: string) => {
-        currentMessage += chunk;
-        setMessages((prev) => {
-          const lastMessage = prev[prev.length - 1];
-          if (!lastMessage || lastMessage.role !== "assistant") {
-            return prev;
-          }
-          const newMessages = [...prev];
-          newMessages[newMessages.length - 1] = {
-            ...lastMessage,
-            content: currentMessage,
-          };
-          return newMessages;
-        });
-      };
-
-      const parseSSELine = (line: string) => {
-        const trimmed = line.trim();
-        if (!trimmed.startsWith("data: ")) return;
-
-        let data: { chunk: string } | { done: true } | { error: string };
-
-        try {
-          data = JSON.parse(trimmed.slice(6)) as
-            { chunk: string } | { done: true } | { error: string };
-        } catch (parseError) {
-          console.error("Failed to parse SSE line:", trimmed, parseError);
-          return;
-        }
-
-        if ("error" in data) {
-          throw new Error(data.error);
-        }
-
-        if ("chunk" in data) {
-          appendChunk(data.chunk);
-        }
-      };
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        lineBuffer += decoder.decode(value, { stream: true });
-        const lines = lineBuffer.split("\n");
-        lineBuffer = lines.pop() ?? "";
-
-        for (const line of lines) {
-          parseSSELine(line);
-        }
-      }
-
-      parseSSELine(lineBuffer);
-
-      playAudioSafe(notificationAudio);
-    } catch (error) {
-      console.error(error);
-      if (error instanceof Error && error.name === "AbortError") {
-        return;
-      }
-      const friendlyError = getFriendlyErrorMessage(error);
-      setError(friendlyError);
-      setMessages((prev) => {
-        const lastMessage = prev[prev.length - 1];
-        if (
-          lastMessage &&
-          lastMessage.role === "assistant" &&
-          lastMessage.content === ""
-        ) {
-          return prev.slice(0, -1);
-        }
-        return prev;
-      });
-    } finally {
-      setIsAssistantTyping(false);
-      abortControllerRef.current = null;
-    }
-  };
-
-  const handleRetry = () => {
-    setError("");
-    const lastUserMessage = [...messages]
-      .reverse()
-      .find((msg) => msg.role === "user");
-    if (lastUserMessage) {
-      void onSubmit({ prompt: lastUserMessage.content, model: selectedModel });
-    }
+  const handleSubmit = async (data: ChatFormData) => {
+    followNewContent();
+    await submit(data);
   };
 
   const handleSuggestedPrompt = (prompt: string) => {
-    void onSubmit({ prompt, model: selectedModel });
+    followNewContent();
+    void submit({ prompt, model: selectedModel });
   };
 
-  const showSuggestedPrompts =
-    messages.length === 0 && !isAssistantTyping && !error;
+  const isEmpty = messages.length === 0 && !isAssistantTyping;
 
   return (
-    <div className="flex min-h-150 flex-col gap-6 text-text-primary">
-      <ChatHeader status={connectionStatus} />
+    <div className="flex h-[calc(100dvh-12rem)] min-h-[26rem] flex-col overflow-hidden rounded-panel border border-hairline bg-sheet lg:h-[calc(100dvh-14.5rem)]">
+      <ChatHeader
+        status={connectionStatus}
+        conversationId={conversationId}
+        canExport={messages.length > 0}
+        isLive={isLive}
+        onNewConversation={startNewConversation}
+      />
 
-      <section className="glass-panel flex flex-1 flex-col gap-4 rounded-4xl border border-glass-border p-4 sm:p-6">
-        <div
-          ref={scrollContainerRef}
-          className="frosted-scrollbar flex flex-1 flex-col gap-4 overflow-y-auto pr-2"
-        >
-          <ChatMessages messages={messages} />
+      <div
+        ref={containerRef}
+        className="guide-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6"
+      >
+        {isEmpty ? (
+          <div className="flex min-h-full flex-col justify-center">
+            <div className="max-w-[52ch]">
+              <p className="font-sans text-[1.375rem] font-semibold leading-snug tracking-tight text-ink sm:text-2xl">
+                {NL.chat.introTitle}
+              </p>
+              <p className="mt-2 font-sans text-sm leading-relaxed text-ink-muted">
+                {NL.chat.introBody}
+              </p>
+            </div>
 
-          {isAssistantTyping && <TypingIndicator />}
-          {error && <ErrorBanner error={error} onRetry={handleRetry} />}
+            {!error && (
+              <SuggestedPrompts
+                prompts={CHAT.suggestedPrompts}
+                onSelect={handleSuggestedPrompt}
+              />
+            )}
+          </div>
+        ) : (
+          <ChatMessages messages={messages} isStreaming={isStreaming} />
+        )}
 
-          {showSuggestedPrompts && (
-            <SuggestedPrompts
-              prompts={CHAT.suggestedPrompts}
-              onSelect={handleSuggestedPrompt}
-            />
-          )}
-          <div className="h-px w-full shrink-0" />
-        </div>
-        <ChatFooter
-          onSubmit={onSubmit}
-          isLoading={isAssistantTyping}
-          disabled={connectionStatus === "ollama-offline"}
-          selectedModel={selectedModel}
-          onModelChange={setSelectedModel}
+        {isAssistantTyping && (
+          <div className="mt-6">
+            <TypingIndicator />
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-6">
+            <ErrorBanner error={error} onRetry={() => retry(selectedModel)} />
+          </div>
+        )}
+
+        <div className="h-px w-full" />
+      </div>
+
+      <div className="relative">
+        {!isNearBottom && messages.length > 0 ? (
+          <button
+            type="button"
+            onClick={jumpToBottom}
+            className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-hairline bg-sheet px-3 py-1.5 font-sans text-xs text-ink shadow-[0_4px_12px_rgba(22,22,22,0.08)] transition-colors hover:border-ink-muted"
+          >
+            <ArrowDown className="size-3.5" aria-hidden="true" />
+            {NL.chat.jumpToBottom}
+          </button>
+        ) : null}
+      </div>
+
+      {locationRequest && (
+        <LocationRequest
+          isLocating={isLocating}
+          onAllow={allowLocation}
+          onDecline={() => declineLocation(selectedModel)}
         />
-      </section>
+      )}
+
+      {showSlots && !locationRequest && <SlotPicker onClose={dismissSlots} />}
+
+      <ChatFooter
+        onSubmit={handleSubmit}
+        onStop={stop}
+        isLoading={isAssistantTyping}
+        disabled={connectionStatus === "model-offline"}
+        models={models}
+        selectedModel={selectedModel}
+        onModelChange={setSelectedModel}
+      />
     </div>
   );
 };

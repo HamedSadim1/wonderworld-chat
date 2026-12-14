@@ -1,3 +1,5 @@
+import { createHash } from "crypto";
+import { existsSync } from "fs";
 import fs from "fs/promises";
 import path from "path";
 import { LRUCache } from "lru-cache";
@@ -5,21 +7,24 @@ import type { Response } from "express";
 import {
   conversationRepository,
   type ConversationMessage,
-} from "../repositories/conversation.repository";
-import template from "../prompts/chatbox.txt";
-import { logger } from "../lib/logger";
-import { config } from "../config";
+} from "../repositories/conversation.repository.js";
+import { CHAT_RULES } from "../prompts/chatbox.js";
+import { logger } from "../lib/logger.js";
+import { config } from "../config.js";
+import { renderCityData } from "../lib/city-data.js";
+import { selectContext } from "../lib/context.js";
+import { formatDayOffset } from "../lib/dates.js";
+import { sendEvent } from "../lib/sse.js";
+import { splitForStream } from "../lib/text.js";
+import { resolveModel, streamAnswer } from "./model.service.js";
 
-let instructionsPromise: Promise<string> | null = null;
+type InstructionsCache = {
+  rules: string;
+  rawCityData: string;
+  mtimeMs: number;
+};
 
-interface OllamaResponse {
-  message?: {
-    role?: string;
-    content?: string;
-  };
-  done?: boolean;
-  error?: string;
-}
+let instructionsCache: InstructionsCache | null = null;
 
 const responseCache = new LRUCache<string, string>({
   max: config.chat.maxCacheEntries,
@@ -27,26 +32,47 @@ const responseCache = new LRUCache<string, string>({
   updateAgeOnGet: true,
 });
 
-const buildInstructions = async (): Promise<string> => {
-  const parkInfo = await fs.readFile(
-    path.join(__dirname, "..", "prompts", "WonderWord.md"),
-    "utf-8"
-  );
-  return template.replace("{{parkInfo}}", parkInfo);
-};
+// Locally the server runs from its own folder; on Vercel the function runs
+// from the repository root.
+const dataFileCandidates = [
+  path.join(process.cwd(), "prompts", "StadAntwerpen.md"),
+  path.join(process.cwd(), "packages", "server", "prompts", "StadAntwerpen.md"),
+];
 
-const getInstructions = (): Promise<string> => {
-  if (!instructionsPromise) {
-    instructionsPromise = buildInstructions();
+const dataFilePath =
+  dataFileCandidates.find((file) => existsSync(file)) ?? dataFileCandidates[0]!;
+
+const getInstructions = async (): Promise<InstructionsCache> => {
+  const stats = await fs.stat(dataFilePath);
+
+  if (instructionsCache && instructionsCache.mtimeMs === stats.mtimeMs) {
+    return instructionsCache;
   }
-  return instructionsPromise;
+
+  const rawCityData = await fs.readFile(dataFilePath, "utf-8");
+  instructionsCache = {
+    rules: CHAT_RULES,
+    rawCityData,
+    mtimeMs: stats.mtimeMs,
+  };
+  logger.info("Loaded the city data file");
+  return instructionsCache;
 };
 
-const getCacheKey = (prompt: string) => prompt.trim().toLowerCase();
+const getDateNote = () =>
+  [
+    `Vandaag is het ${formatDayOffset(0)}. Morgen is het ${formatDayOffset(1)}.`,
+    "De samengevatte openingsuren hierboven noemen per loket de dag en het uur. Gebruik die lijst voor vragen over vandaag, morgen of overmorgen en noem de dag in je antwoord.",
+    'Voorbeeld: staat er bij "morgen, maandag" een loket met 8–16? Antwoord dan: "Ja, morgen is het loket open van 8 tot 16 uur." Staat het bij "gesloten"? Antwoord dan: "Nee, morgen is het loket gesloten."',
+  ].join("\n");
 
-const sendSSE = (res: Response, data: unknown) => {
-  res.write(`data: ${JSON.stringify(data)}\n\n`);
-  (res as Response & { flush?: () => void }).flush?.();
+const getCacheKey = (prompt: string, instructions: string, model: string) => {
+  const version = createHash("sha1")
+    .update(instructions)
+    .digest("hex")
+    .slice(0, 12);
+  // The model is part of the key: two models give different answers.
+  return `${version}:${model}:${prompt.trim().toLowerCase()}`;
 };
 
 const buildPayload = (
@@ -64,97 +90,135 @@ export const chatService = {
     prompt: string,
     conversationId: string,
     res: Response,
-    model?: string
+    model?: string,
+    userId?: string | null
   ): Promise<void> {
     const instructions = await getInstructions();
-    const conversation = conversationRepository.getMessages(conversationId);
+    // The day summary depends on today's date, so build it per request.
+    const cityInfo = renderCityData(instructions.rawCityData);
+    const context = selectContext(cityInfo, prompt);
+    const systemPrompt = `${instructions.rules.replace(
+      "{{cityInfo}}",
+      context
+    )}\n\n${getDateNote()}`;
+    const conversation =
+      await conversationRepository.getMessages(conversationId);
 
     const history = conversation.slice(-config.chat.maxHistoryMessages);
+    const modelName = await resolveModel(model);
+    const cacheKey = getCacheKey(prompt, systemPrompt, modelName);
 
-    const cached = responseCache.get(getCacheKey(prompt));
+    const cached = responseCache.get(cacheKey);
     if (cached && history.length === 0) {
       logger.info({ prompt, conversationId }, "Cache hit for prompt");
-      sendSSE(res, { chunk: cached });
-      sendSSE(res, { done: true });
-      res.end();
+
+      // Play the cached answer back at a reading pace, so it looks the same as
+      // a fresh answer.
+      for (const part of splitForStream(cached)) {
+        if (res.writableEnded) break;
+        sendEvent(res, { chunk: part });
+        await new Promise((resolve) => setTimeout(resolve, 12));
+      }
+
+      // A replayed answer is still part of the conversation, so store it too.
+      await conversationRepository.setMessages(
+        conversationId,
+        [
+          ...history,
+          { role: "user", content: prompt },
+          { role: "assistant", content: cached },
+        ],
+        userId
+      );
+
+      if (!res.writableEnded) {
+        sendEvent(res, { done: true });
+        res.end();
+      }
       return;
     }
 
-    const payload = buildPayload(instructions, history, prompt);
+    const payload = buildPayload(systemPrompt, history, prompt);
 
-    const ollamaBody = {
-      model: model ?? config.ollama.model,
-      messages: payload,
-      stream: false,
-      options: {
-        temperature: config.ollama.temperature,
-        num_predict: config.ollama.maxTokens,
-      },
+    // Stop the generation when the visitor closes the page or asks a new
+    // question. Without this, an aborted request keeps the model busy and the
+    // next question waits behind it.
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, config.ollama.timeoutMs);
+
+    const onClientGone = () => {
+      if (!res.writableEnded) controller.abort();
+    };
+    res.on("close", onClientGone);
+
+    const cleanup = () => {
+      clearTimeout(timeoutId);
+      res.off("close", onClientGone);
     };
 
-    let ollamaResponse: globalThis.Response;
+    let fullResponse = "";
+
     try {
-      ollamaResponse = await fetch(`${config.ollama.baseUrl}/api/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Connection: "close",
+      await streamAnswer({
+        messages: payload,
+        model: modelName,
+        signal: controller.signal,
+        onChunk: (chunk) => {
+          fullResponse += chunk;
+          if (!res.writableEnded) sendEvent(res, { chunk });
         },
-        body: JSON.stringify(ollamaBody),
-        signal: AbortSignal.timeout(config.ollama.timeoutMs),
       });
     } catch (error) {
-      const isTimeout =
-        (error instanceof DOMException && error.name === "TimeoutError") ||
-        (error instanceof Error && error.name === "TimeoutError");
-      const message = isTimeout
-        ? `Ollama timed out after ${config.ollama.timeoutMs}ms at ${config.ollama.baseUrl}. Make sure Ollama is running and the model "${config.ollama.model}" is available.`
-        : `Failed to connect to Ollama at ${config.ollama.baseUrl}. Make sure Ollama is running.`;
-      logger.error({ error, baseUrl: config.ollama.baseUrl }, message);
-      throw new Error(message);
-    }
+      cleanup();
 
-    if (!ollamaResponse.ok) {
-      const errorText = await ollamaResponse.text();
-      const error = new Error(
-        `Ollama request failed (${ollamaResponse.status} ${ollamaResponse.statusText}): ${errorText}`
-      );
-      logger.error(error, "Ollama request failed");
-      throw error;
-    }
-
-    let fullResponse = "";
-    try {
-      const data = (await ollamaResponse.json()) as OllamaResponse;
-      const content = data.message?.content ?? "";
-      fullResponse = content;
-      if (content) {
-        sendSSE(res, { chunk: content });
+      if (controller.signal.aborted && !timedOut) {
+        logger.info(
+          { conversationId },
+          "Client left while the answer streamed"
+        );
+        if (!res.writableEnded) res.end();
+        return;
       }
-    } catch (parseError) {
-      logger.warn({ parseError }, "Failed to parse Ollama response");
-      sendSSE(res, { error: "Failed to parse Ollama response" });
-      res.end();
+
+      const message = timedOut
+        ? `The model did not answer within ${config.ollama.timeoutMs}ms.`
+        : error instanceof Error && error.message
+          ? error.message
+          : "The answer stopped early";
+      // `err` makes the logger print the message and the cause; a plain
+      // `error` key showed up as an empty object.
+      logger.error({ err: error }, "Streaming the answer failed");
+
+      if (!res.writableEnded) {
+        sendEvent(res, { error: message });
+        res.end();
+      }
       return;
     }
+
+    cleanup();
 
     const assistantMessage: ConversationMessage = {
       role: "assistant",
       content: fullResponse.trim(),
     };
 
-    conversationRepository.setMessages(conversationId, [
-      ...history,
-      { role: "user", content: prompt },
-      assistantMessage,
-    ]);
+    await conversationRepository.setMessages(
+      conversationId,
+      [...history, { role: "user", content: prompt }, assistantMessage],
+      userId
+    );
 
     if (fullResponse.trim() && history.length === 0) {
-      responseCache.set(getCacheKey(prompt), fullResponse.trim());
+      responseCache.set(cacheKey, fullResponse.trim());
       logger.info({ prompt, conversationId }, "Cached response for prompt");
     }
 
-    sendSSE(res, { done: true });
+    sendEvent(res, { done: true });
     res.end();
   },
 };
