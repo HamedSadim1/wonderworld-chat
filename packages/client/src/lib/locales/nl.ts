@@ -27,7 +27,7 @@ export const NL = {
     heroPrimary: "Stel je vraag",
     heroSecondary: "Bekijk de loketten",
     heroNote:
-      "Geen account en geen tracking. De antwoorden komen alleen uit de stadsgegevens.",
+      "Een account is niet nodig en er is geen tracking. De antwoorden komen alleen uit de stadsgegevens.",
     heroTryLabel: "Probeer meteen",
     heroImageAlt:
       "Schermafbeelding van de stadsassistent met een antwoord over de identiteitskaart.",
@@ -41,7 +41,7 @@ export const NL = {
       },
       {
         title: "Loket, adres en uren",
-        body: "Elf loketten met adres en openingsuren, ook voor vandaag en morgen.",
+        body: "Elf loketten met adres en uren. Van Berchem en Borsbeek staan de uren niet op antwerpen.be.",
       },
       {
         title: "Prijs en stappen",
@@ -85,8 +85,7 @@ export const NL = {
       },
     ],
     districtsTitle: "Tien districten",
-    districtsIntro:
-      "Antwerpen telt tien districten, elk met een eigen postcode.",
+    districtsIntro: "Antwerpen telt tien districten, elk met een postcode.",
     howTitle: "Zo werkt het",
     howIntro:
       "Een gesprek met een taalmodel dat alleen de stadsgegevens leest.",
@@ -104,8 +103,70 @@ export const NL = {
         body: "Het antwoord streamt meteen en noemt de bron op antwerpen.be.",
       },
     ],
+    archTitle: "Hoe de server en de AI werken",
+    archIntro:
+      "Volg een vraag van je toetsenbord tot het antwoord en de opslag. Kies een stap om te zien wat daar gebeurt.",
+    archStepLabel: "Stap",
+    archSteps: [
+      {
+        title: "De vraag gaat naar de server",
+        body: "De browser stuurt je vraag, het gesprek-id en het model als POST /api/chat. Zodra er tekst terugkomt, staat die meteen op het scherm.",
+        facts: [
+          "Het gesprek-id maakt de browser zelf en bewaart het in localStorage.",
+          "Je locatie blijft in de browser. Alleen de naam van het dichtstbijzijnde loket komt in het antwoord.",
+        ],
+      },
+      {
+        title: "Eén functie vangt elke route",
+        body: "Op Vercel draait één functie, api/[...slug].ts. Die geeft elk /api/*-pad door aan de Express-app. Elke route is één padstuk en het id reist als ?id=.",
+        facts: [
+          "Lokaal draait dezelfde app op poort 3000; Vite geeft /api door.",
+          "Routes: health, models, chat, history, export, live, session en function.",
+        ],
+      },
+      {
+        title: "De server controleert de vraag",
+        body: "Zod keurt de vraag en het id voor er iets gebeurt. Een vraag telt 5 tot 1.000 tekens en het id moet een UUID zijn. Twee limieten op aanvragen beschermen het model.",
+        facts: [
+          "Te veel aanvragen? Dan antwoordt de server met 429.",
+          "De browser bewaart de antwoorden niet in de cache.",
+        ],
+      },
+      {
+        title: "De stadsgegevens komen uit één bron",
+        body: "De server leest prompts/StadAntwerpen.md en vult de placeholders met de loketten, uren, prijzen, districten en contactgegevens uit packages/shared/index.ts. Daarna kiest hij de delen die bij je vraag passen.",
+        facts: [
+          "De prijstabel gaat altijd mee; dat is de enige prijsbron.",
+          "De prompt noemt ook welke dag vandaag en morgen is.",
+        ],
+      },
+      {
+        title: "De AI schrijft het antwoord",
+        body: "Het model krijgt de regels, de gekozen stadsgegevens en de laatste berichten van het gesprek (standaard 10). Het antwoordt in het Nederlands en noemt de bron. Welk model antwoordt, stel je in met LLM_MODEL.",
+        facts: [
+          "Temperatuur 0,1: het model blijft dicht bij de cijfers uit de gegevens.",
+          "Standaard in de code: gemma3:4b, lokaal of via een OpenAI-compatibele dienst.",
+        ],
+      },
+      {
+        title: "Het antwoord stroomt terug",
+        body: "De server stuurt het antwoord in stukken als server-sent events: {chunk} per stuk en {done:true} op het eind. Een hartslag elke 15 seconden houdt de verbinding open.",
+        facts: [
+          "Sluit je het tabblad, dan stopt de server de generatie.",
+          "Een vraag die de server al kent, komt uit de cache en speelt af op leessnelheid.",
+        ],
+      },
+      {
+        title: "Het gesprek blijft bewaard",
+        body: "Na elk antwoord schrijft de server het gesprek naar Postgres. Bij een herlaadbeurt haalt de browser het terug met GET /api/history?id=.",
+        facts: [
+          "Zonder database werkt de chat ook, maar dan is er geen geschiedenis.",
+          "Ben je ingelogd, dan hangt het gesprek aan je account.",
+        ],
+      },
+    ],
     techLine:
-      "React en TypeScript in de browser. Express op Bun op de server. Een lokaal model via Ollama, gestreamd met server-sent events.",
+      "React en TypeScript in de browser. Express op de server. Een taalmodel via Ollama of een OpenAI-compatibele dienst, gestreamd met server-sent events.",
     techLink: "Bekijk de code op GitHub",
     sourcesTitle: "Bronnen en grenzen",
     sources: [

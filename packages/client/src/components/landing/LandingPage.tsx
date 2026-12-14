@@ -1,3 +1,4 @@
+import { Architecture } from "./sections/Architecture";
 import { Counters } from "./sections/Counters";
 import { Districts } from "./sections/Districts";
 import { Documents } from "./sections/Documents";
@@ -21,6 +22,7 @@ export const LandingPage = ({ onAsk }: LandingPageProps) => {
       <Documents />
       <Districts />
       <HowItWorks />
+      <Architecture />
       <SourcesContact />
     </div>
   );
