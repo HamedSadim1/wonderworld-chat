@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ArrowUp, Loader2 } from "lucide-react";
+import { ArrowUp, Square } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "../ui";
 import { ModelSelector } from "./ModelSelector";
@@ -9,12 +9,15 @@ import type { ChatFormData, ModelControls } from "@/types/chat";
 
 type Props = {
   onSubmit: (data: ChatFormData) => Promise<void>;
+  /** Stops the answer that is streaming in. */
+  onStop?: () => void;
   isLoading?: boolean;
   disabled?: boolean;
 } & ModelControls;
 
 const ChatInput = ({
   onSubmit,
+  onStop,
   isLoading = false,
   disabled = false,
   models,
@@ -90,7 +93,7 @@ const ChatInput = ({
   return (
     <form
       onSubmit={handleFormSubmit}
-      className="rounded-control border border-hairline bg-paper px-3 pb-2 pt-2.5 transition-colors focus-within:border-red focus-within:ring-1 focus-within:ring-red/20"
+      className="rounded-control border border-hairline bg-paper px-3 pb-2 pt-2.5 transition-colors focus-within:border-ink-muted focus-within:ring-1 focus-within:ring-ink/10"
       aria-label={NL.chat.inputAriaLabel}
     >
       <label htmlFor="chat-prompt" className="sr-only">
@@ -110,7 +113,7 @@ const ChatInput = ({
         maxLength={CHAT.maxLength}
         minLength={CHAT.minLength}
         rows={1}
-        disabled={isLoading || disabled}
+        disabled={disabled}
         aria-invalid={formState.errors.prompt ? "true" : "false"}
         onChange={(e) => {
           setValue("prompt", e.target.value, { shouldValidate: true });
@@ -121,8 +124,7 @@ const ChatInput = ({
 
       <div className="mt-1.5 flex items-end justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          {/* A choice of one is no choice: name the model instead of a menu. */}
-          {models.length > 1 ? (
+          {models.length > 0 ? (
             <ModelSelector
               models={models}
               selected={selectedModel}
@@ -132,42 +134,41 @@ const ChatInput = ({
               }}
               disabled={disabled || isLoading}
             />
-          ) : models.length === 1 ? (
-            <span
-              className="max-w-32 truncate font-sans text-xs text-ink-muted"
-              title={NL.chat.modelSelectorLabel}
-            >
-              {models[0].label}
-            </span>
           ) : null}
           {formState.errors.prompt ? (
             <span className="font-sans text-[11px] leading-tight text-red-deep">
               {formState.errors.prompt.message}
             </span>
-          ) : (
-            <span
-              className={`font-sans text-[11px] tabular-nums transition-colors ${
-                nearLimit ? "text-red-deep" : "text-ink-muted"
-              }`}
-            >
+          ) : nearLimit ? (
+            <span className="font-sans text-[11px] tabular-nums text-red-deep">
               {characterCount}/{CHAT.maxLength}
             </span>
-          )}
+          ) : null}
         </div>
 
-        <Button
-          type="submit"
-          size="icon"
-          disabled={!isValid || disabled}
-          aria-label={NL.chat.sendAriaLabel}
-          className="rounded-control"
-        >
-          {isLoading ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
+        {isLoading ? (
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            onClick={onStop}
+            aria-label={NL.chat.stopLabel}
+            title={NL.chat.stopLabel}
+            className="rounded-control"
+          >
+            <Square className="size-3.5 fill-current" />
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            size="icon"
+            disabled={!isValid || disabled}
+            aria-label={NL.chat.sendAriaLabel}
+            className="rounded-control"
+          >
             <ArrowUp className="size-4" />
-          )}
-        </Button>
+          </Button>
+        )}
       </div>
     </form>
   );

@@ -215,6 +215,13 @@ export const NL = {
     copyLabel: "Kopieer antwoord",
     copyDoneLabel: "Antwoord gekopieerd",
     modelSelectorLabel: "Model",
+    modelMenuHint: "Kies welk model antwoordt",
+    stopLabel: "Stop met genereren",
+    jumpToBottom: "Naar beneden",
+    aiLabel: "AI-antwoord",
+    aiNote:
+      "Dit antwoord komt van een taalmodel. Controleer het bij de bron of op antwerpen.be.",
+    sourceLabel: "Bron",
     modelListLabel: "Beschikbare modellen",
     exportLabel: "Download",
     exportHint: "Bewaar dit gesprek als bestand",

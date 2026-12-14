@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { NL } from "@/lib/locales/nl";
 
 interface ModelSelectorProps {
@@ -143,11 +143,11 @@ export const ModelSelector = ({
         aria-haspopup="listbox"
         aria-controls={listboxId}
         aria-expanded={isOpen}
-        aria-label={NL.chat.modelSelectorLabel}
+        aria-label={`${NL.chat.modelSelectorLabel}: ${selectedModel?.label ?? selected}`}
+        title={NL.chat.modelMenuHint}
       >
-        <span className="max-w-32 truncate">
-          {selectedModel?.label ?? selected}
-        </span>
+        <SlidersHorizontal aria-hidden="true" className="size-3.5" />
+        <span>{NL.chat.modelSelectorLabel}</span>
         <ChevronDown
           aria-hidden="true"
           className={`size-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}

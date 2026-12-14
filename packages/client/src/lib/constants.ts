@@ -79,7 +79,7 @@ export const TIMING = {
   healthCheckInterval: 30000,
   copiedFeedbackDuration: 2000,
   textareaMaxHeight: 160,
-  characterWarningThreshold: 0.9,
+  characterWarningThreshold: 0.8,
 } as const;
 
 export const APP = {

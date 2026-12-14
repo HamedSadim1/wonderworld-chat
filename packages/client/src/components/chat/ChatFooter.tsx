@@ -4,12 +4,14 @@ import type { ChatFormData, ModelControls } from "@/types/chat";
 
 type ChatFooterProps = {
   onSubmit: (data: ChatFormData) => Promise<void>;
+  onStop: () => void;
   isLoading: boolean;
   disabled?: boolean;
 } & ModelControls;
 
 export const ChatFooter = ({
   onSubmit,
+  onStop,
   isLoading,
   disabled,
   models,
@@ -20,6 +22,7 @@ export const ChatFooter = ({
     <div className="border-t border-hairline px-4 py-3 sm:px-5">
       <ChatInput
         onSubmit={onSubmit}
+        onStop={onStop}
         isLoading={isLoading}
         disabled={disabled}
         models={models}

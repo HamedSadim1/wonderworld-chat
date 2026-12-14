@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { ArrowDown } from "lucide-react";
 import ChatMessages from "./ChatMessages";
 import TypingIndicator from "./TypingIndicator";
 import { ChatHeader } from "./ChatHeader";
@@ -40,6 +41,7 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
     declineLocation,
     showSlots,
     dismissSlots,
+    stop,
   } = useChatStream();
 
   // One subscription for the whole conversation; it must not restart while
@@ -49,12 +51,13 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
     active: messages.length > 0,
     onRows: appendStoredMessages,
   });
-  const { containerRef, followNewContent } = useScrollFollow({
-    messages,
-    isAssistantTyping,
-    isStreaming,
-    error,
-  });
+  const { containerRef, isNearBottom, followNewContent, jumpToBottom } =
+    useScrollFollow({
+      messages,
+      isAssistantTyping,
+      isStreaming,
+      error,
+    });
 
   const autoSentRef = useRef<string | null>(null);
 
@@ -118,7 +121,7 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
             )}
           </div>
         ) : (
-          <ChatMessages messages={messages} />
+          <ChatMessages messages={messages} isStreaming={isStreaming} />
         )}
 
         {isAssistantTyping && (
@@ -136,6 +139,19 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
         <div className="h-px w-full" />
       </div>
 
+      <div className="relative">
+        {!isNearBottom && messages.length > 0 ? (
+          <button
+            type="button"
+            onClick={jumpToBottom}
+            className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-hairline bg-sheet px-3 py-1.5 font-sans text-xs text-ink shadow-[0_4px_12px_rgba(22,22,22,0.08)] transition-colors hover:border-ink-muted"
+          >
+            <ArrowDown className="size-3.5" aria-hidden="true" />
+            {NL.chat.jumpToBottom}
+          </button>
+        ) : null}
+      </div>
+
       {locationRequest && (
         <LocationRequest
           isLocating={isLocating}
@@ -148,6 +164,7 @@ const ChatBot = ({ initialPrompt = null, onPromptSent }: ChatBotProps) => {
 
       <ChatFooter
         onSubmit={handleSubmit}
+        onStop={stop}
         isLoading={isAssistantTyping}
         disabled={connectionStatus === "model-offline"}
         models={models}

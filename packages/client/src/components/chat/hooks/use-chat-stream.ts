@@ -302,6 +302,14 @@ export const useChatStream = () => {
 
   const dismissSlots = useCallback(() => setShowSlots(false), []);
 
+  /** The visitor stops the answer; what already arrived stays on screen. */
+  const stop = useCallback(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setIsAssistantTyping(false);
+    setIsStreaming(false);
+  }, []);
+
   /** No location: let the assistant ask for a district. */
   const declineLocation = useCallback(
     (model: string) => {
@@ -353,5 +361,6 @@ export const useChatStream = () => {
     declineLocation,
     showSlots,
     dismissSlots,
+    stop,
   };
 };

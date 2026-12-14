@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Message } from "@/types/chat";
 
 type ScrollFollowOptions = {
@@ -10,7 +10,8 @@ type ScrollFollowOptions = {
 
 /**
  * Keeps the transcript at the bottom while it grows, but only when the reader
- * is already near the bottom. Scrolling up to read older text is never undone.
+ * is already near the bottom. Scrolling up to read older text is never undone,
+ * and the caller can offer a jump back down.
  */
 export const useScrollFollow = ({
   messages,
@@ -21,6 +22,7 @@ export const useScrollFollow = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
   const frameRef = useRef<number | null>(null);
+  const [isNearBottom, setIsNearBottom] = useState(true);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -28,9 +30,11 @@ export const useScrollFollow = ({
 
     const handleScroll = () => {
       const threshold = 100;
-      isNearBottomRef.current =
+      const nearBottom =
         container.scrollHeight - container.scrollTop - container.clientHeight <=
         threshold;
+      isNearBottomRef.current = nearBottom;
+      setIsNearBottom(nearBottom);
     };
 
     container.addEventListener("scroll", handleScroll, { passive: true });
@@ -68,7 +72,15 @@ export const useScrollFollow = ({
 
   const followNewContent = useCallback(() => {
     isNearBottomRef.current = true;
+    setIsNearBottom(true);
   }, []);
 
-  return { containerRef, followNewContent };
+  /** Take the reader back to the newest text, even after scrolling up. */
+  const jumpToBottom = useCallback(() => {
+    const container = containerRef.current;
+    followNewContent();
+    container?.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+  }, [followNewContent]);
+
+  return { containerRef, isNearBottom, followNewContent, jumpToBottom };
 };
